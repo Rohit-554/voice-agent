@@ -1,5 +1,7 @@
 """Builds the STT, LLM and TTS services from settings."""
 
+import os
+
 from loguru import logger
 from pipecat.services.google.llm import GoogleLLMService
 from pipecat.services.groq.llm import GroqLLMService
@@ -38,8 +40,29 @@ def build_llm(settings: Settings, system_instruction: str) -> LLMService:
     )
 
 
+def select_kokoro_provider(device: str, available: list[str] | None = None) -> str:
+    """Pick the ONNX Runtime provider for Kokoro and point kokoro-onnx at it via ONNX_PROVIDER."""
+    import onnxruntime as ort
+
+    available = ort.get_available_providers() if available is None else available
+    use_cuda = device != "cpu" and "CUDAExecutionProvider" in available
+    if device == "cuda" and not use_cuda:
+        logger.warning(
+            "KOKORO_DEVICE=cuda but the GPU build of ONNX Runtime is not installed. "
+            "See 'GPU acceleration' in the README. Using the CPU."
+        )
+    if use_cuda and hasattr(ort, "preload_dlls"):
+        # Loads the CUDA and cuDNN DLLs shipped in the nvidia-* pip packages.
+        ort.preload_dlls()
+    provider = "CUDAExecutionProvider" if use_cuda else "CPUExecutionProvider"
+    os.environ["ONNX_PROVIDER"] = provider
+    return provider
+
+
 def build_tts(settings: Settings) -> KokoroTTSService:
-    logger.info("Loading Kokoro TTS. The first run downloads the model (~300 MB), please wait.")
+    provider = select_kokoro_provider(settings.kokoro_device)
+    logger.info(f"Loading Kokoro TTS on {'GPU' if provider.startswith('CUDA') else 'CPU'}.")
+    logger.info("The first run downloads the model (~300 MB), please wait.")
     return KokoroTTSService(
         settings=KokoroTTSService.Settings(
             voice=settings.kokoro_voice, speed=settings.kokoro_speed

@@ -46,3 +46,9 @@ def test_blank_values_count_as_unset():
 def test_bad_speed():
     with pytest.raises(ConfigError, match="KOKORO_SPEED"):
         load_settings({"GROQ_API_KEY": SECRET, "KOKORO_SPEED": "fast"})
+
+
+def test_kokoro_device_defaults_to_auto_and_rejects_unknown():
+    assert load_settings({"GROQ_API_KEY": SECRET}).kokoro_device == "auto"
+    with pytest.raises(ConfigError, match="auto, cpu, cuda"):
+        load_settings({"GROQ_API_KEY": SECRET, "KOKORO_DEVICE": "tpu"})

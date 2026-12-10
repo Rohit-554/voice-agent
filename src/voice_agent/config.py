@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 LLM_PROVIDERS = ("groq", "gemini")
+KOKORO_DEVICES = ("auto", "cpu", "cuda")
 
 SIGNUP_URLS = {
     "GROQ_API_KEY": "https://console.groq.com/keys",
@@ -27,6 +28,7 @@ class Settings:
     gemini_model: str | None
     kokoro_voice: str
     kokoro_speed: float
+    kokoro_device: str
     clinic_name: str
     data_dir: Path
 
@@ -77,6 +79,12 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     if not 0.5 <= speed <= 2.0:
         raise ConfigError("KOKORO_SPEED must be between 0.5 and 2.0.")
 
+    device = (_get(env, "KOKORO_DEVICE") or "auto").lower()
+    if device not in KOKORO_DEVICES:
+        raise ConfigError(
+            f"KOKORO_DEVICE={device!r} is not supported. Use one of: {', '.join(KOKORO_DEVICES)}."
+        )
+
     return Settings(
         groq_api_key=groq_key,
         llm_provider=provider,
@@ -86,6 +94,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         gemini_model=_get(env, "GEMINI_MODEL"),
         kokoro_voice=_get(env, "KOKORO_VOICE") or "af_heart",
         kokoro_speed=speed,
+        kokoro_device=device,
         clinic_name=_get(env, "CLINIC_NAME") or "Sunrise Clinic",
         data_dir=Path(_get(env, "DATA_DIR") or "."),
     )
