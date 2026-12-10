@@ -2,8 +2,8 @@
 
 ## 1. Project setup
 
-- [ ] 1.1 Create the uv project with the `src/voice_agent` package, Pipecat extras, dev tools (pytest, ruff) and a `voice-agent` script entry; verify `uv run python -c "import voice_agent"` succeeds
-- [ ] 1.2 Add `.env.example` listing every variable name with comments and no values; verify `git check-ignore .env` reports it ignored
+- [x] 1.1 Create the uv project with the `src/voice_agent` package, Pipecat extras, dev tools (pytest, ruff) and a `voice-agent` script entry; verify `uv run python -c "import voice_agent"` succeeds
+- [x] 1.2 Add `.env.example` listing every variable name with comments and no values; verify `git check-ignore .env` reports it ignored
 
 ## 2. Configuration
 

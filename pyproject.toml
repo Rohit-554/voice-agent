@@ -1,0 +1,36 @@
+[project]
+name = "voice-agent"
+version = "0.1.0"
+description = "A zero-cost, open-source voice agent: free-tier cloud STT and LLM, everything else on your laptop."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "loguru>=0.7.3",
+    "pipecat-ai[google,groq,kokoro,local-smart-turn,runner,webrtc]>=1.18",
+    "python-dotenv>=1.2.4",
+]
+
+[project.scripts]
+voice-agent = "voice_agent.bot:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/voice_agent"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
