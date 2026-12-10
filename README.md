@@ -60,7 +60,7 @@ Groq's free tier allows about 8,000 tokens a minute for `gpt-oss-120b`, and each
 |---|---|---|
 | Median | ~0.26 s | ~0.76 s |
 
-Set `LLM_PROVIDER=gemini` to make Gemini the main LLM with Groq as the backup.
+Set `LLM_PROVIDER=gemini` to make Gemini the main LLM with Groq as the backup. It is about half a second slower but followed the booking flow more reliably in testing: `gpt-oss-120b` sometimes writes past its own question and answers for the caller, so the agent always stops a reply at its first question.
 
 ## GPU acceleration (optional, NVIDIA)
 

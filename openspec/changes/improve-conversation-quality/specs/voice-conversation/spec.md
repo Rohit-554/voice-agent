@@ -54,3 +54,10 @@ The system SHALL speak a short holding line when it starts a tool call.
 #### Scenario: Booking
 - **WHEN** the agent calls the booking tool
 - **THEN** the caller hears a short line such as "One moment" before the result
+
+### Requirement: One question per reply
+The system SHALL end a spoken reply at its first question and SHALL NOT speak or record any text the model writes after it, so the agent never answers on the caller's behalf.
+
+#### Scenario: Model writes past its question
+- **WHEN** the model replies "May I have the phone number? Yes. One moment."
+- **THEN** the caller hears only "May I have the phone number?"

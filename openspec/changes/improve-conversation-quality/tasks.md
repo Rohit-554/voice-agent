@@ -23,6 +23,10 @@
 
 - [x] 5.1 Fail over to Gemini lite on rate-limit, quota, server and connectivity errors, retry the turn, return after 60 s; verify with strategy unit tests and an end-to-end run against a stub returning HTTP 429
 
-## 6. Verification
+## 6. Runaway replies
 
-- [ ] 6.1 Repeat the 2026-12-10 script live (treatments question, off-topic maths, booking with a phone number in pieces) and confirm each flaw is gone in the transcript and log
+- [x] 6.1 Stop each reply at its first question (code guard), ask for one booking detail per reply, reject phone numbers under ten digits; verify with a replay of the 2026-12-10 14:58 booking (Groq 4/12 to 12/12 clean, Gemini lite 12/12)
+
+## 7. Verification
+
+- [ ] 7.1 Repeat the 2026-12-10 script live (treatments question, off-topic maths, booking with a phone number in pieces) and confirm each flaw is gone in the transcript and log
