@@ -7,7 +7,7 @@ from importlib.resources import files
 from dotenv import load_dotenv
 from loguru import logger
 from pipecat.audio.vad.silero import SileroVADAnalyzer
-from pipecat.frames.frames import LLMRunFrame
+from pipecat.frames.frames import LLMRunFrame, TTSSpeakFrame
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker, ProcessorUnusablePolicy
@@ -25,6 +25,8 @@ from voice_agent.config import ConfigError, Settings, load_settings
 from voice_agent.services import build_llm, build_stt, build_tts
 from voice_agent.tools.appointments import AppointmentStore, make_tools
 from voice_agent.transcript import Transcript
+
+HOLDING_LINE = "One moment."
 
 TRANSPORT_PARAMS = {
     "webrtc": lambda: TransportParams(audio_in_enabled=True, audio_out_enabled=True),
@@ -60,6 +62,10 @@ async def bot(runner_args: RunnerArguments):
     stt = build_stt(settings)
     llm = build_llm(settings, system_prompt(settings))
     tts = build_tts(settings)
+
+    @llm.event_handler("on_function_calls_started")
+    async def on_function_calls_started(_service, _function_calls):
+        await tts.queue_frame(TTSSpeakFrame(HOLDING_LINE))
 
     transcript = Transcript(settings.transcripts_dir)
     transcript.attach(user_aggregator, assistant_aggregator, llm)
