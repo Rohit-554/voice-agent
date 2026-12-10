@@ -20,6 +20,7 @@ from pipecat.workers.runner import WorkerRunner
 from voice_agent.config import ConfigError, Settings, load_settings
 from voice_agent.services import build_llm, build_stt, build_tts
 from voice_agent.tools.appointments import AppointmentStore, make_tools
+from voice_agent.transcript import Transcript
 
 TRANSPORT_PARAMS = {
     "webrtc": lambda: TransportParams(audio_in_enabled=True, audio_out_enabled=True),
@@ -46,6 +47,9 @@ async def bot(runner_args: RunnerArguments):
     stt = build_stt(settings)
     llm = build_llm(settings, system_prompt(settings))
     tts = build_tts(settings)
+
+    transcript = Transcript(settings.transcripts_dir)
+    transcript.attach(user_aggregator, assistant_aggregator, llm)
 
     pipeline = Pipeline(
         [
@@ -86,6 +90,7 @@ async def bot(runner_args: RunnerArguments):
     @transport.event_handler("on_client_disconnected")
     async def on_client_disconnected(_transport, _client):
         logger.info("Client disconnected")
+        transcript.save()
         await runner.cancel()
 
     await runner.run()
