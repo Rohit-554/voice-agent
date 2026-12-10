@@ -11,8 +11,8 @@
 
 ## 3. Appointment tools
 
-- [ ] 3.1 Implement the SQLite store (auto-create, clinic hours, open slots, atomic booking); verify with unit tests for open slots, closed day, double booking and persistence across connections
-- [ ] 3.2 Wrap the store as LLM tool functions with docstrings the LLM can read; verify with unit tests calling the functions with a fake result callback
+- [x] 3.1 Implement the SQLite store (auto-create, clinic hours, open slots, atomic booking); verify with unit tests for open slots, closed day, double booking and persistence across connections
+- [x] 3.2 Wrap the store as LLM tool functions with docstrings the LLM can read; verify with unit tests calling the functions with a fake result callback
 
 ## 4. Voice pipeline
 
