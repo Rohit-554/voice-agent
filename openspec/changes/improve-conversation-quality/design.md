@@ -22,6 +22,18 @@ See proposal.md. Findings come from the 2026-12-10 server log; latency per reply
 
 **Transcript rewritten on every entry.** Files are small; rewriting the whole JSON each time keeps it valid at any moment.
 
+**LLM failover through Pipecat's `LLMSwitcher`.** Groq's free tier is 8,000 tokens a minute
+for `gpt-oss-120b`, and each request is ~1,000 tokens, so a live call can hit 429. Pipecat's
+built-in failover only fires on permanent errors (auth, invalid request), so `FailoverOnLimits`
+also switches on rate-limit, quota, server and connectivity errors, `enable_failover` re-runs the
+failed turn on the backup and switches back after 60 s. The OpenAI SDK's own retries honour
+`Retry-After` and delayed failover to ~10 s in testing, so Groq is built with `max_retries=0`
+when a backup exists. The worker uses `ProcessorUnusablePolicy.CONTINUE` in that case so an
+unusable primary does not end the call. Gemini model: `gemini-3.5-flash-lite`, the lightest
+model that passed all 11 prompt checks (`gemini-3.1-flash-lite` returned 503s, `2.5` 404).
+Verified with a stub returning HTTP 429: reply from Gemini 0.8 s after the turn started, one
+request to the stub, switch back after the cool-down.
+
 ## Risks / Trade-offs
 
 - [Stripping parentheses removes rare legitimate asides] → Prompt already forbids them; losing one is better than speaking stage directions.

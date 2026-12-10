@@ -19,6 +19,10 @@
 
 - [x] 4.1 Save the transcript after every entry; verify with a unit test that the file exists after the first user turn
 
-## 5. Verification
+## 5. LLM backup
 
-- [ ] 5.1 Repeat the 2026-12-10 script live (treatments question, off-topic maths, booking with a phone number in pieces) and confirm each flaw is gone in the transcript and log
+- [x] 5.1 Fail over to Gemini lite on rate-limit, quota, server and connectivity errors, retry the turn, return after 60 s; verify with strategy unit tests and an end-to-end run against a stub returning HTTP 429
+
+## 6. Verification
+
+- [ ] 6.1 Repeat the 2026-12-10 script live (treatments question, off-topic maths, booking with a phone number in pieces) and confirm each flaw is gone in the transcript and log

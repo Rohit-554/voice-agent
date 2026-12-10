@@ -13,6 +13,7 @@ The first live test (2026-12-10) booked an appointment that had already passed, 
 - Whisper gets a vocabulary hint for the clinic domain.
 - The Groq reasoning model runs at low reasoning effort, and the agent says a short holding line while a tool runs.
 - The transcript file is rewritten after every turn instead of only on disconnect.
+- With a Gemini key set, Groq rate limits and outages fail over to `gemini-3.5-flash-lite` for the same turn, returning to Groq after a cool-down.
 
 ## Capabilities
 
@@ -24,6 +25,7 @@ None.
 - `appointment-tools`: adds rules for past times and spoken slot times.
 - `voice-conversation`: adds time-aware greeting, speech-safe output, detail collection, off-topic handling, clinic information and tool-call holding lines.
 - `call-transcripts`: transcript saved after every turn.
+- `provider-config`: automatic backup LLM.
 
 ## Impact
 

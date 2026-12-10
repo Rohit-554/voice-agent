@@ -42,8 +42,9 @@ All settings live in `.env`. See [`.env.example`](.env.example) for the full lis
 |---|---|---|
 | `GROQ_API_KEY` | required | Speech-to-text, and the LLM when `LLM_PROVIDER=groq` |
 | `LLM_PROVIDER` | `groq` | `groq` or `gemini` |
-| `GOOGLE_API_KEY` | | Required when `LLM_PROVIDER=gemini` ([free key](https://aistudio.google.com/apikey)) |
-| `GROQ_LLM_MODEL`, `GROQ_STT_MODEL`, `GEMINI_MODEL` | Pipecat defaults | Override model names |
+| `GOOGLE_API_KEY` | | Required when `LLM_PROVIDER=gemini`; otherwise enables Gemini as automatic backup ([free key](https://aistudio.google.com/apikey)) |
+| `GROQ_LLM_MODEL`, `GROQ_STT_MODEL` | Pipecat defaults | Override Groq model names |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Override the Gemini model |
 | `GROQ_REASONING_EFFORT` | `low` | `low`, `medium`, `high`, or `off` for models without reasoning |
 | `KOKORO_VOICE` | `af_heart` | Any [Kokoro voice](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) |
 | `KOKORO_SPEED` | `1.0` | 0.5 to 2.0 |
@@ -51,7 +52,15 @@ All settings live in `.env`. See [`.env.example`](.env.example) for the full lis
 | `CLINIC_NAME` | `Sunrise Clinic` | Used in the example prompt |
 | `DATA_DIR` | `.` | Where `appointments.db` and `transcripts/` are written |
 
-If Groq's free-tier rate limits get in the way, set `LLM_PROVIDER=gemini` to move the LLM to Gemini's free tier.
+### Free-tier limits and automatic backup
+
+Groq's free tier allows about 8,000 tokens a minute for `gpt-oss-120b`, and each reply sends roughly 1,000. A fast conversation can hit that. Add a free `GOOGLE_API_KEY` and the agent switches to Gemini (`gemini-3.5-flash-lite`) the moment Groq reports a rate limit, quota, server or connection error, answers the same turn there, and returns to Groq after 60 seconds. The log shows `LLM switched to ...` each time.
+
+| LLM, first word | Groq `gpt-oss-120b` (low reasoning) | Gemini `gemini-3.5-flash-lite` |
+|---|---|---|
+| Median | ~0.26 s | ~0.76 s |
+
+Set `LLM_PROVIDER=gemini` to make Gemini the main LLM with Groq as the backup.
 
 ## GPU acceleration (optional, NVIDIA)
 

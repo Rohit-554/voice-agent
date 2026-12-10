@@ -22,7 +22,7 @@ The system SHALL support Groq and Gemini as LLM providers, selected by an enviro
 
 #### Scenario: Gemini selected
 - **WHEN** the LLM provider is set to gemini and a Gemini key is present
-- **THEN** the agent uses Gemini and Groq is used only for speech recognition
+- **THEN** the agent uses Gemini as its LLM
 
 ### Requirement: Startup validation
 The system SHALL refuse to start, with a message naming the missing variable and where to get a free key, when a key required by the selected providers is absent. Error messages and logs SHALL never print key values.
