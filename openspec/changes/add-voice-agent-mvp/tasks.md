@@ -17,7 +17,7 @@
 ## 4. Voice pipeline
 
 - [x] 4.1 Implement `services.py` and the receptionist prompt in `prompts/system.md` (speakable style, today's date, confirm before booking); verify services build for both providers in a unit test
-- [ ] 4.2 Implement `bot.py` with the pipeline, greeting on connect, tools registered and latency logging; verify `uv run voice-agent` serves the page and a spoken conversation books a slot
+- [x] 4.2 Implement `bot.py` with the pipeline, greeting on connect, tools registered and latency logging; verify `uv run voice-agent` serves the page and a spoken conversation books a slot
 - [x] 4.3 Add optional GPU Kokoro (`KOKORO_DEVICE`, pinned CUDA 12 runtime in `requirements-gpu.txt`); verify with unit tests for provider selection and a benchmark showing GPU synthesis under 0.5 s per short sentence
 
 ## 5. Transcripts
