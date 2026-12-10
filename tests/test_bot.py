@@ -1,0 +1,30 @@
+from datetime import date
+
+import pytest
+from pipecat.services.google.llm import GoogleLLMService
+from pipecat.services.groq.llm import GroqLLMService
+
+from voice_agent.bot import system_prompt
+from voice_agent.config import load_settings
+from voice_agent.services import build_llm, build_stt
+
+
+@pytest.fixture
+def settings():
+    return load_settings({"GROQ_API_KEY": "k", "CLINIC_NAME": "Test Clinic"})
+
+
+def test_prompt_has_clinic_and_date(settings):
+    prompt = system_prompt(settings, today=date(2030, 1, 7))
+    assert "Test Clinic" in prompt
+    assert "Monday, 07 January 2030 (2030-01-07)" in prompt
+
+
+def test_groq_llm_by_default(settings):
+    assert isinstance(build_llm(settings, "hi"), GroqLLMService)
+    build_stt(settings)
+
+
+def test_gemini_llm_when_selected():
+    s = load_settings({"GROQ_API_KEY": "k", "LLM_PROVIDER": "gemini", "GOOGLE_API_KEY": "g"})
+    assert isinstance(build_llm(s, "hi"), GoogleLLMService)

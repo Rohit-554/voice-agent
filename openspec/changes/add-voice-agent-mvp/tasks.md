@@ -16,7 +16,7 @@
 
 ## 4. Voice pipeline
 
-- [ ] 4.1 Implement `services.py` and the receptionist prompt in `prompts/system.md` (speakable style, today's date, confirm before booking); verify services build for both providers in a unit test
+- [x] 4.1 Implement `services.py` and the receptionist prompt in `prompts/system.md` (speakable style, today's date, confirm before booking); verify services build for both providers in a unit test
 - [ ] 4.2 Implement `bot.py` with the pipeline, greeting on connect, tools registered and latency logging; verify `uv run voice-agent` serves the page and a spoken conversation books a slot
 
 ## 5. Transcripts

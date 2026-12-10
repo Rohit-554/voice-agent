@@ -1,0 +1,116 @@
+"""Pipeline assembly and entry point. Run with `uv run voice-agent`."""
+
+import sys
+from datetime import date
+from importlib.resources import files
+
+from dotenv import load_dotenv
+from loguru import logger
+from pipecat.frames.frames import LLMRunFrame
+from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
+from pipecat.pipeline.pipeline import Pipeline
+from pipecat.pipeline.worker import PipelineParams, PipelineWorker, ProcessorUnusablePolicy
+from pipecat.processors.aggregators.llm_context import LLMContext
+from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
+from pipecat.runner.types import RunnerArguments
+from pipecat.runner.utils import create_transport
+from pipecat.transports.base_transport import TransportParams
+from pipecat.workers.runner import WorkerRunner
+
+from voice_agent.config import ConfigError, Settings, load_settings
+from voice_agent.services import build_llm, build_stt, build_tts
+from voice_agent.tools.appointments import AppointmentStore, make_tools
+
+TRANSPORT_PARAMS = {
+    "webrtc": lambda: TransportParams(audio_in_enabled=True, audio_out_enabled=True),
+}
+
+
+def system_prompt(settings: Settings, today: date | None = None) -> str:
+    template = files("voice_agent.prompts").joinpath("system.md").read_text(encoding="utf-8")
+    today = today or date.today()
+    return template.format(
+        clinic_name=settings.clinic_name, today=today.strftime("%A, %d %B %Y (%Y-%m-%d)")
+    )
+
+
+async def bot(runner_args: RunnerArguments):
+    settings = load_settings()
+    transport = await create_transport(runner_args, TRANSPORT_PARAMS)
+
+    store = AppointmentStore(settings.db_path)
+    context = LLMContext(tools=make_tools(store))
+    # Default turn strategies: Silero VAD plus the local smart-turn v3 model.
+    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
+
+    stt = build_stt(settings)
+    llm = build_llm(settings, system_prompt(settings))
+    tts = build_tts(settings)
+
+    pipeline = Pipeline(
+        [
+            transport.input(),
+            stt,
+            user_aggregator,
+            llm,
+            tts,
+            transport.output(),
+            assistant_aggregator,
+        ]
+    )
+
+    latency = UserBotLatencyObserver()
+
+    @latency.event_handler("on_latency_measured")
+    async def on_latency_measured(_observer, seconds: float):
+        logger.info(f"Response latency: {seconds * 1000:.0f} ms")
+
+    worker = PipelineWorker(
+        pipeline,
+        params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
+        observers=[latency],
+        idle_timeout_secs=runner_args.pipeline_idle_timeout_secs,
+        processor_unusable_policy=ProcessorUnusablePolicy.END,
+    )
+    runner = WorkerRunner(handle_sigint=runner_args.handle_sigint)
+    await runner.add_workers(worker)
+
+    @transport.event_handler("on_client_connected")
+    async def on_client_connected(_transport, _client):
+        logger.info("Client connected")
+        context.add_message(
+            {"role": "developer", "content": "Greet the caller and say you can book appointments."}
+        )
+        await worker.queue_frames([LLMRunFrame()])
+
+    @transport.event_handler("on_client_disconnected")
+    async def on_client_disconnected(_transport, _client):
+        logger.info("Client disconnected")
+        await runner.cancel()
+
+    await runner.run()
+
+
+def main():
+    # Pipecat's banner uses box-drawing characters that crash cp1252 consoles on Windows.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    load_dotenv(override=True)
+    try:
+        load_settings()
+    except ConfigError as e:
+        logger.error(str(e))
+        sys.exit(1)
+
+    from pipecat.runner.run import main as run_main
+
+    # Pipecat's runner looks for `bot` on __main__, which is the console-script shim here.
+    sys.modules["__main__"].bot = bot
+    if "-t" not in sys.argv and "--transport" not in sys.argv:
+        sys.argv += ["-t", "webrtc"]
+    run_main()
+
+
+if __name__ == "__main__":
+    main()
