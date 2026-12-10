@@ -38,6 +38,10 @@ class FailoverOnLimits(ServiceSwitcherStrategyManual):
 def enable_failover(switcher: LLMSwitcher, worker, cooldown_secs: float = COOLDOWN_SECS):
     """Retry the failed turn on the backup, then return to the primary after a cool-down."""
     primary = switcher.strategy.services[0]
+    # Gemini stores thought signatures in the context; the other LLM skips them and
+    # this module logs that as an ERROR on every turn. Its only other log is about
+    # image attachments, which this agent never sends.
+    logger.disable("pipecat.processors.aggregators.llm_context")
     switch_back: asyncio.Task | None = None
 
     async def return_to_primary():
