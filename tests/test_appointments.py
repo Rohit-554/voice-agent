@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 import pytest
 
-from voice_agent.tools.appointments import AppointmentStore, make_tools
+from voice_agent.tools.appointments import AppointmentStore, make_tools, spoken_time
 
 MONDAY = date(2030, 1, 7)
 SUNDAY = date(2030, 1, 6)
@@ -10,7 +10,7 @@ SUNDAY = date(2030, 1, 6)
 
 @pytest.fixture
 def store(tmp_path):
-    return AppointmentStore(tmp_path / "a.db", today=lambda: date(2030, 1, 1))
+    return AppointmentStore(tmp_path / "a.db", now=lambda: datetime(2030, 1, 1, 8, 0))
 
 
 def at(day: date, hh: int, mm: int = 0) -> datetime:
@@ -45,7 +45,7 @@ def test_double_booking_fails(store):
         (at(SUNDAY, 10), "closed"),
         (at(MONDAY, 10, 15), "every 30 minutes"),
         (at(MONDAY, 17), "every 30 minutes"),
-        (at(date(2029, 12, 31), 10), "past"),
+        (at(date(2029, 12, 31), 10), "passed"),
     ],
 )
 def test_invalid_slots_are_rejected(store, slot, reason):
@@ -71,7 +71,7 @@ async def test_tool_lists_slots_in_spoken_format(store):
     list_open_slots, _ = make_tools(store)
     params = FakeParams()
     await list_open_slots(params, date=MONDAY.isoformat())
-    assert params.result["open_slots"][0] == "9:00 AM"
+    assert params.result["open_slots"][0] == {"time": "09:00", "spoken": "nine AM"}
 
 
 async def test_tool_reports_closed_day_with_next_open_day(store):
@@ -87,7 +87,8 @@ async def test_tool_booking_conflict_offers_alternatives(store):
     await book_appointment(first, MONDAY.isoformat(), "10:00", "Asha", "98765")
     await book_appointment(second, MONDAY.isoformat(), "10:00", "Ravi", "12345")
     assert first.result["booked"] is True
-    assert second.result["booked"] is False and "9:00 AM" in second.result["other_open_slots"]
+    assert second.result["booked"] is False
+    assert {"time": "09:00", "spoken": "nine AM"} in second.result["other_open_slots"]
 
 
 async def test_tool_rejects_bad_date_format(store):
@@ -95,3 +96,37 @@ async def test_tool_rejects_bad_date_format(store):
     params = FakeParams()
     await list_open_slots(params, date="next monday")
     assert "error" in params.result
+
+
+def test_earlier_today_is_hidden_and_cannot_be_booked(tmp_path):
+    store = AppointmentStore(tmp_path / "a.db", now=lambda: at(MONDAY, 13, 56))
+    slots = store.open_slots(MONDAY)
+    assert slots[0] == at(MONDAY, 14) and at(MONDAY, 10, 30) not in slots
+    result = store.book(at(MONDAY, 10, 30), "Rohit", "7870852837")
+    assert not result.ok and "passed" in result.message
+
+
+def test_slot_starting_now_is_not_offered(tmp_path):
+    store = AppointmentStore(tmp_path / "a.db", now=lambda: at(MONDAY, 14))
+    assert store.open_slots(MONDAY)[0] == at(MONDAY, 14, 30)
+
+
+async def test_no_slots_left_today_points_to_next_open_day(tmp_path):
+    store = AppointmentStore(tmp_path / "a.db", now=lambda: at(MONDAY, 17))
+    list_open_slots, _ = make_tools(store)
+    params = FakeParams()
+    await list_open_slots(params, date=MONDAY.isoformat())
+    assert params.result["open_slots"] == [] and params.result["next_open_day"] == "2030-01-08"
+
+
+@pytest.mark.parametrize(
+    "hh, mm, spoken",
+    [
+        (9, 30, "nine thirty AM"),
+        (12, 0, "twelve PM"),
+        (13, 0, "one PM"),
+        (16, 30, "four thirty PM"),
+    ],
+)
+def test_spoken_time(hh, mm, spoken):
+    assert spoken_time(at(MONDAY, hh, mm)) == spoken

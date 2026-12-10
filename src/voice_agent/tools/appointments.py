@@ -22,10 +22,10 @@ class BookingResult:
 
 
 class AppointmentStore:
-    def __init__(self, db_path: Path, today: Callable[[], date] = date.today):
+    def __init__(self, db_path: Path, now: Callable[[], datetime] = datetime.now):
         db_path.parent.mkdir(parents=True, exist_ok=True)
         self._db_path = db_path
-        self._today = today
+        self._now = now
         with self._connect() as db:
             # The primary key on slot is what makes a double booking fail atomically.
             db.execute(
@@ -57,7 +57,8 @@ class AppointmentStore:
         return slots
 
     def open_slots(self, day: date) -> list[datetime]:
-        if not self.is_open(day) or day < self._today():
+        now = self._now()
+        if not self.is_open(day) or day < now.date():
             return []
         with self._connect() as db:
             booked = {
@@ -66,19 +67,23 @@ class AppointmentStore:
                     "SELECT slot FROM bookings WHERE slot LIKE ?", (f"{day.isoformat()}%",)
                 )
             }
-        return [s for s in self.all_slots(day) if s.isoformat(timespec="minutes") not in booked]
+        return [
+            s
+            for s in self.all_slots(day)
+            if s > now and s.isoformat(timespec="minutes") not in booked
+        ]
 
     def book(self, slot: datetime, patient_name: str, phone: str) -> BookingResult:
         if not patient_name.strip() or not phone.strip():
             return BookingResult(False, "A patient name and phone number are both required.")
-        if slot.date() < self._today():
-            return BookingResult(False, "That date is in the past.")
         if not self.is_open(slot.date()):
             return BookingResult(False, "The clinic is closed that day.")
         if slot not in self.all_slots(slot.date()):
             return BookingResult(
                 False, f"Appointments start every {SLOT_MINUTES} minutes from 9 AM to 4:30 PM."
             )
+        if slot <= self._now():
+            return BookingResult(False, "That time has already passed.")
         try:
             with self._connect() as db:
                 db.execute(
@@ -95,15 +100,25 @@ class AppointmentStore:
         return BookingResult(True, "Booked.")
 
 
-def _fmt(slot: datetime) -> str:
-    return slot.strftime("%I:%M %p").lstrip("0")
+_NUMBER_WORDS = "twelve one two three four five six seven eight nine ten eleven twelve".split()
+
+
+def spoken_time(slot: datetime) -> str:
+    """'nine thirty AM', 'one PM'. Slots are on the hour or half hour."""
+    hour = _NUMBER_WORDS[slot.hour % 12]
+    minutes = {0: "", 30: " thirty"}.get(slot.minute, f" {slot.minute:02d}")
+    return f"{hour}{minutes} {'AM' if slot.hour < 12 else 'PM'}"
+
+
+def _slot(slot: datetime) -> dict[str, str]:
+    return {"time": slot.strftime("%H:%M"), "spoken": spoken_time(slot)}
 
 
 def make_tools(store: AppointmentStore) -> list[Callable]:
     """Return the LLM tool functions bound to `store`. Pipecat reads their docstrings as schemas."""
 
     async def list_open_slots(params: FunctionCallParams, date: str):
-        """List open appointment times on a date.
+        """List open appointment times on a date. Read times to the caller using `spoken` only.
 
         Args:
             date: The date in YYYY-MM-DD format.
@@ -121,7 +136,15 @@ def make_tools(store: AppointmentStore) -> list[Callable]:
             return
         slots = store.open_slots(day)
         logger.info(f"Tool list_open_slots({date}) -> {len(slots)} open")
-        await params.result_callback({"date": date, "open_slots": [_fmt(s) for s in slots]})
+        payload = {
+            "date": date,
+            "weekday": day.strftime("%A"),
+            "open_slots": [_slot(s) for s in slots],
+        }
+        if not slots:
+            nxt = store.next_open_day(day)
+            payload["next_open_day"] = nxt.isoformat()
+        await params.result_callback(payload)
 
     async def book_appointment(
         params: FunctionCallParams, date: str, time: str, patient_name: str, phone: str
@@ -143,7 +166,7 @@ def make_tools(store: AppointmentStore) -> list[Callable]:
         logger.info(f"Tool book_appointment({date} {time}) -> {result.message}")
         payload = {"booked": result.ok, "message": result.message}
         if not result.ok:
-            payload["other_open_slots"] = [_fmt(s) for s in store.open_slots(slot.date())][:6]
+            payload["other_open_slots"] = [_slot(s) for s in store.open_slots(slot.date())][:6]
         await params.result_callback(payload)
 
     return [list_open_slots, book_appointment]
