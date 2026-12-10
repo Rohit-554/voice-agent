@@ -26,4 +26,4 @@
 ## 6. Open-source readiness
 
 - [x] 6.1 Write README (what it is, free keys to get, quick start, architecture, how to swap tools), LICENSE (MIT) and CONTRIBUTING; verify the quick start works from a fresh clone
-- [ ] 6.2 Add a GitHub Actions workflow running ruff and pytest; verify it passes locally with `uv run ruff check` and `uv run pytest`
+- [x] 6.2 Add a GitHub Actions workflow running ruff and pytest; verify it passes locally with `uv run ruff check` and `uv run pytest`
