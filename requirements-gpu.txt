@@ -1,0 +1,11 @@
+# Optional NVIDIA GPU build of ONNX Runtime for Kokoro TTS. See README "GPU acceleration".
+# Same version as the onnxruntime pin in pyproject.toml, so it overlays the CPU build cleanly.
+# CUDA 12.8 / cuDNN 9.10 work with NVIDIA drivers 570 and newer (onnxruntime-gpu 1.27+ needs CUDA 13).
+onnxruntime-gpu==1.26.0
+nvidia-cuda-runtime-cu12==12.8.*
+nvidia-cublas-cu12==12.8.*
+nvidia-cuda-nvrtc-cu12==12.8.*
+nvidia-nvjitlink-cu12==12.8.*
+nvidia-cufft-cu12==11.3.3.*
+nvidia-curand-cu12==10.3.*
+nvidia-cudnn-cu12==9.10.*
