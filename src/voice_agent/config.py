@@ -7,6 +7,7 @@ from pathlib import Path
 
 LLM_PROVIDERS = ("groq", "gemini")
 KOKORO_DEVICES = ("auto", "cpu", "cuda")
+REASONING_EFFORTS = ("low", "medium", "high", "none", "default", "off")
 
 SIGNUP_URLS = {
     "GROQ_API_KEY": "https://console.groq.com/keys",
@@ -25,6 +26,7 @@ class Settings:
     google_api_key: str | None
     groq_llm_model: str | None
     groq_stt_model: str | None
+    groq_reasoning_effort: str | None
     gemini_model: str | None
     kokoro_voice: str
     kokoro_speed: float
@@ -85,12 +87,21 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
             f"KOKORO_DEVICE={device!r} is not supported. Use one of: {', '.join(KOKORO_DEVICES)}."
         )
 
+    effort = (_get(env, "GROQ_REASONING_EFFORT") or "low").lower()
+    if effort not in REASONING_EFFORTS:
+        raise ConfigError(
+            f"GROQ_REASONING_EFFORT={effort!r} is not supported. "
+            f"Use one of: {', '.join(REASONING_EFFORTS)}."
+        )
+
     return Settings(
         groq_api_key=groq_key,
         llm_provider=provider,
         google_api_key=google_key,
         groq_llm_model=_get(env, "GROQ_LLM_MODEL"),
         groq_stt_model=_get(env, "GROQ_STT_MODEL"),
+        # "off" sends no value, for Groq models that reject the parameter.
+        groq_reasoning_effort=None if effort == "off" else effort,
         gemini_model=_get(env, "GEMINI_MODEL"),
         kokoro_voice=_get(env, "KOKORO_VOICE") or "af_heart",
         kokoro_speed=speed,

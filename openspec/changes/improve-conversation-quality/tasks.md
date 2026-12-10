@@ -12,7 +12,7 @@
 ## 3. Prompt and models
 
 - [x] 3.1 Rewrite the prompt with current time, clinic information and rules for names, numbers, off-topic and format; verify with a unit test that time and clinic info are rendered
-- [ ] 3.2 Add `GROQ_REASONING_EFFORT` (default low) and a Whisper domain prompt; verify services build with both in a unit test
+- [x] 3.2 Add `GROQ_REASONING_EFFORT` (default low) and a Whisper domain prompt; verify services build with both in a unit test
 - [ ] 3.3 Speak a holding line when a tool call starts; verify in a live booking
 
 ## 4. Transcripts

@@ -44,6 +44,7 @@ All settings live in `.env`. See [`.env.example`](.env.example) for the full lis
 | `LLM_PROVIDER` | `groq` | `groq` or `gemini` |
 | `GOOGLE_API_KEY` | | Required when `LLM_PROVIDER=gemini` ([free key](https://aistudio.google.com/apikey)) |
 | `GROQ_LLM_MODEL`, `GROQ_STT_MODEL`, `GEMINI_MODEL` | Pipecat defaults | Override model names |
+| `GROQ_REASONING_EFFORT` | `low` | `low`, `medium`, `high`, or `off` for models without reasoning |
 | `KOKORO_VOICE` | `af_heart` | Any [Kokoro voice](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) |
 | `KOKORO_SPEED` | `1.0` | 0.5 to 2.0 |
 | `KOKORO_DEVICE` | `auto` | `auto`, `cpu` or `cuda`; see [GPU acceleration](#gpu-acceleration-optional-nvidia) |

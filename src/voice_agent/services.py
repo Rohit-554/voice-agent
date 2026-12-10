@@ -19,9 +19,11 @@ def _model(value: str | None) -> dict:
 
 
 def build_stt(settings: Settings) -> GroqSTTService:
+    # Whisper's prompt biases spelling and vocabulary toward the call's domain.
+    prompt = f"{settings.clinic_name} appointment booking call. Dates, times, names, phone numbers."
     return GroqSTTService(
         api_key=settings.groq_api_key,
-        settings=GroqSTTService.Settings(**_model(settings.groq_stt_model)),
+        settings=GroqSTTService.Settings(prompt=prompt, **_model(settings.groq_stt_model)),
     )
 
 
@@ -33,10 +35,15 @@ def build_llm(settings: Settings, system_instruction: str) -> LLMService:
                 system_instruction=system_instruction, **_model(settings.gemini_model)
             ),
         )
+    effort = (
+        {"reasoning_effort": settings.groq_reasoning_effort}
+        if settings.groq_reasoning_effort
+        else {}
+    )
     return GroqLLMService(
         api_key=settings.groq_api_key,
         settings=GroqLLMService.Settings(
-            system_instruction=system_instruction, **_model(settings.groq_llm_model)
+            system_instruction=system_instruction, **_model(settings.groq_llm_model), **effort
         ),
     )
 

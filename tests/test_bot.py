@@ -40,3 +40,16 @@ def test_user_aggregator_has_vad():
 
     user, _ = build_aggregators(LLMContext())
     assert isinstance(user._params.vad_analyzer, SileroVADAnalyzer)
+
+
+def test_reasoning_effort_and_whisper_prompt(settings):
+    llm = build_llm(settings, "hi")
+    assert llm._settings.reasoning_effort == "low"
+    stt = build_stt(settings)
+    assert "Test Clinic appointment booking" in stt._settings.prompt
+
+
+def test_reasoning_effort_off_sends_nothing():
+    s = load_settings({"GROQ_API_KEY": "k", "GROQ_REASONING_EFFORT": "off"})
+    assert s.groq_reasoning_effort is None
+    assert build_llm(s, "hi")._settings.reasoning_effort is None
