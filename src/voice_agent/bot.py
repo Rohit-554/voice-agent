@@ -1,7 +1,7 @@
 """Pipeline assembly and entry point. Run with `uv run voice-agent`."""
 
 import sys
-from datetime import date
+from datetime import datetime
 from importlib.resources import files
 
 from dotenv import load_dotenv
@@ -31,11 +31,13 @@ TRANSPORT_PARAMS = {
 }
 
 
-def system_prompt(settings: Settings, today: date | None = None) -> str:
+def system_prompt(settings: Settings, now: datetime | None = None) -> str:
     template = files("voice_agent.prompts").joinpath("system.md").read_text(encoding="utf-8")
-    today = today or date.today()
+    now = now or datetime.now()
+    clock = now.strftime("%I:%M %p").lstrip("0")
     return template.format(
-        clinic_name=settings.clinic_name, today=today.strftime("%A, %d %B %Y (%Y-%m-%d)")
+        clinic_name=settings.clinic_name,
+        now=f"{now.strftime('%A, %d %B %Y (%Y-%m-%d)')}, {clock}",
     )
 
 

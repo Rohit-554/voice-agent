@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import datetime
 
 import pytest
 from pipecat.services.google.llm import GoogleLLMService
@@ -14,10 +14,11 @@ def settings():
     return load_settings({"GROQ_API_KEY": "k", "CLINIC_NAME": "Test Clinic"})
 
 
-def test_prompt_has_clinic_and_date(settings):
-    prompt = system_prompt(settings, today=date(2030, 1, 7))
+def test_prompt_has_clinic_date_time_and_info(settings):
+    prompt = system_prompt(settings, now=datetime(2030, 1, 7, 14, 5))
     assert "Test Clinic" in prompt
-    assert "Monday, 07 January 2030 (2030-01-07)" in prompt
+    assert "Monday, 07 January 2030 (2030-01-07), 2:05 PM" in prompt
+    assert "Services:" in prompt and "{" not in prompt
 
 
 def test_groq_llm_by_default(settings):
