@@ -7,7 +7,7 @@
 
 ## 2. Speech output
 
-- [ ] 2.1 Add the `strip_unspeakable` transform and register it with `VoiceFormatter` on Kokoro; verify with unit tests for LaTeX, brackets, parentheses and markdown
+- [x] 2.1 Add the `strip_unspeakable` transform and register it with `VoiceFormatter` on Kokoro; verify with unit tests for LaTeX, brackets, parentheses and markdown
 
 ## 3. Prompt and models
 

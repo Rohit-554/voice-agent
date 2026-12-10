@@ -10,6 +10,7 @@ from pipecat.services.kokoro.tts import KokoroTTSService
 from pipecat.services.llm_service import LLMService
 
 from voice_agent.config import Settings
+from voice_agent.speech import text_transforms
 
 
 def _model(value: str | None) -> dict:
@@ -67,4 +68,5 @@ def build_tts(settings: Settings) -> KokoroTTSService:
         settings=KokoroTTSService.Settings(
             voice=settings.kokoro_voice, speed=settings.kokoro_speed
         ),
+        text_transforms=text_transforms(),
     )
