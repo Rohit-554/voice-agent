@@ -17,7 +17,7 @@
 
 ## 4. Transcripts
 
-- [ ] 4.1 Save the transcript after every entry; verify with a unit test that the file exists after the first user turn
+- [x] 4.1 Save the transcript after every entry; verify with a unit test that the file exists after the first user turn
 
 ## 5. Verification
 

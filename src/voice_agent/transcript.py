@@ -17,6 +17,7 @@ class Transcript:
         self._directory = directory
         self._started_at = datetime.now(UTC)
         self.entries: list[dict[str, Any]] = []
+        self._announced = False
 
     def add_turn(
         self, role: str, text: str | None, timestamp: str | None = None, interrupted=False
@@ -27,11 +28,13 @@ class Transcript:
         if interrupted:
             entry["interrupted"] = True
         self.entries.append(entry)
+        self.save()
 
     def add_tool_call(self, name: str, arguments: dict[str, Any]):
         self.entries.append(
             {"role": "tool_call", "name": name, "arguments": arguments, "timestamp": _now()}
         )
+        self.save()
 
     def save(self) -> Path | None:
         if not any(e["role"] == "user" for e in self.entries):
@@ -40,11 +43,14 @@ class Transcript:
         path = self._directory / f"{self._started_at.strftime('%Y%m%dT%H%M%S%fZ')}.json"
         data = {
             "started_at": self._started_at.isoformat(timespec="seconds"),
-            "ended_at": _now(),
+            "updated_at": _now(),
             "entries": self.entries,
         }
+        # Rewritten after every entry so a session that never disconnects still leaves a file.
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-        logger.info(f"Transcript saved to {path}")
+        if not self._announced:
+            logger.info(f"Transcript: {path}")
+            self._announced = True
         return path
 
     def attach(self, user_aggregator, assistant_aggregator, llm):

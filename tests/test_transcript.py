@@ -36,3 +36,14 @@ def test_transcripts_are_git_ignored():
         ["git", "check-ignore", "-q", "transcripts/x.json"], capture_output=True
     )
     assert result.returncode == 0
+
+
+def test_file_written_after_first_user_turn_without_save(tmp_path):
+    t = Transcript(tmp_path)
+    t.add_turn("assistant", "Hello.")
+    assert list(tmp_path.iterdir()) == []
+    t.add_turn("user", "Book me in.")
+    t.add_tool_call("list_open_slots", {"date": "2030-01-07"})
+    (path,) = tmp_path.iterdir()
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert [e["role"] for e in data["entries"]] == ["assistant", "user", "tool_call"]
