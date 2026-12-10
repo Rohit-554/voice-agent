@@ -53,7 +53,7 @@ class Transcript:
             self._announced = True
         return path
 
-    def attach(self, user_aggregator, assistant_aggregator, llm):
+    def attach(self, user_aggregator, assistant_aggregator, llms):
         @user_aggregator.event_handler("on_user_turn_stopped")
         async def on_user_turn_stopped(_aggregator, _strategy, message):
             self.add_turn("user", message.content, message.timestamp)
@@ -62,7 +62,9 @@ class Transcript:
         async def on_assistant_turn_stopped(_aggregator, message):
             self.add_turn("assistant", message.content, message.timestamp, message.interrupted)
 
-        @llm.event_handler("on_function_calls_started")
         async def on_function_calls_started(_service, function_calls):
             for call in function_calls:
                 self.add_tool_call(call.function_name, dict(call.arguments or {}))
+
+        for llm in llms:
+            llm.add_event_handler("on_function_calls_started", on_function_calls_started)

@@ -27,12 +27,28 @@ def build_stt(settings: Settings) -> GroqSTTService:
     )
 
 
-def build_llm(settings: Settings, system_instruction: str) -> LLMService:
-    if settings.llm_provider == "gemini":
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+
+class FailFastGroqLLMService(GroqLLMService):
+    """Groq without the SDK's own retries, which wait out Retry-After before a failover."""
+
+    def create_client(self, *args, **kwargs):
+        return super().create_client(*args, **kwargs).with_options(max_retries=0)
+
+
+def build_llm(
+    settings: Settings,
+    system_instruction: str,
+    provider: str | None = None,
+    fail_fast: bool = False,
+) -> LLMService:
+    if (provider or settings.llm_provider) == "gemini":
         return GoogleLLMService(
             api_key=settings.google_api_key,
             settings=GoogleLLMService.Settings(
-                system_instruction=system_instruction, **_model(settings.gemini_model)
+                system_instruction=system_instruction,
+                model=settings.gemini_model or DEFAULT_GEMINI_MODEL,
             ),
         )
     effort = (
@@ -40,12 +56,24 @@ def build_llm(settings: Settings, system_instruction: str) -> LLMService:
         if settings.groq_reasoning_effort
         else {}
     )
-    return GroqLLMService(
+    groq_class = FailFastGroqLLMService if fail_fast else GroqLLMService
+    return groq_class(
         api_key=settings.groq_api_key,
         settings=GroqLLMService.Settings(
             system_instruction=system_instruction, **_model(settings.groq_llm_model), **effort
         ),
     )
+
+
+def build_llms(settings: Settings, system_instruction: str) -> list[LLMService]:
+    """The chosen LLM first, then the other provider as a backup when its key is set."""
+    primary = settings.llm_provider
+    backup = "gemini" if primary == "groq" else "groq"
+    has_backup = backup == "groq" or bool(settings.google_api_key)
+    llms = [build_llm(settings, system_instruction, primary, fail_fast=has_backup)]
+    if has_backup:
+        llms.append(build_llm(settings, system_instruction, backup))
+    return llms
 
 
 def select_kokoro_provider(device: str, available: list[str] | None = None) -> str:

@@ -6,7 +6,7 @@ from pipecat.services.groq.llm import GroqLLMService
 
 from voice_agent.bot import system_prompt
 from voice_agent.config import load_settings
-from voice_agent.services import build_llm, build_stt
+from voice_agent.services import FailFastGroqLLMService, build_llm, build_llms, build_stt
 
 
 @pytest.fixture
@@ -53,3 +53,17 @@ def test_reasoning_effort_off_sends_nothing():
     s = load_settings({"GROQ_API_KEY": "k", "GROQ_REASONING_EFFORT": "off"})
     assert s.groq_reasoning_effort is None
     assert build_llm(s, "hi")._settings.reasoning_effort is None
+
+
+def test_gemini_backup_only_with_a_key(settings):
+    assert [type(x) for x in build_llms(settings, "hi")] == [GroqLLMService]
+    both = load_settings({"GROQ_API_KEY": "k", "GOOGLE_API_KEY": "g"})
+    llms = build_llms(both, "hi")
+    assert [type(x) for x in llms] == [FailFastGroqLLMService, GoogleLLMService]
+    assert llms[0]._client.max_retries == 0
+    assert llms[1]._settings.model == "gemini-3.5-flash-lite"
+
+
+def test_gemini_primary_keeps_groq_as_backup():
+    s = load_settings({"GROQ_API_KEY": "k", "LLM_PROVIDER": "gemini", "GOOGLE_API_KEY": "g"})
+    assert [type(x) for x in build_llms(s, "hi")] == [GoogleLLMService, GroqLLMService]

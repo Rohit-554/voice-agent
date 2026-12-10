@@ -9,6 +9,7 @@ from loguru import logger
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.frames.frames import LLMRunFrame, TTSSpeakFrame
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
+from pipecat.pipeline.llm_switcher import LLMSwitcher
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker, ProcessorUnusablePolicy
 from pipecat.processors.aggregators.llm_context import LLMContext
@@ -22,7 +23,8 @@ from pipecat.transports.base_transport import TransportParams
 from pipecat.workers.runner import WorkerRunner
 
 from voice_agent.config import ConfigError, Settings, load_settings
-from voice_agent.services import build_llm, build_stt, build_tts
+from voice_agent.failover import FailoverOnLimits, enable_failover
+from voice_agent.services import build_llms, build_stt, build_tts
 from voice_agent.tools.appointments import AppointmentStore, make_tools
 from voice_agent.transcript import Transcript
 
@@ -60,15 +62,19 @@ async def bot(runner_args: RunnerArguments):
     user_aggregator, assistant_aggregator = build_aggregators(context)
 
     stt = build_stt(settings)
-    llm = build_llm(settings, system_prompt(settings))
+    llms = build_llms(settings, system_prompt(settings))
+    llm = LLMSwitcher(llms=llms, strategy_type=FailoverOnLimits) if len(llms) > 1 else llms[0]
+    logger.info(f"LLMs: {' then '.join(service.name for service in llms)}")
     tts = build_tts(settings)
 
-    @llm.event_handler("on_function_calls_started")
-    async def on_function_calls_started(_service, _function_calls):
+    async def say_holding_line(_service, _function_calls):
         await tts.queue_frame(TTSSpeakFrame(HOLDING_LINE))
 
+    for service in llms:
+        service.add_event_handler("on_function_calls_started", say_holding_line)
+
     transcript = Transcript(settings.transcripts_dir)
-    transcript.attach(user_aggregator, assistant_aggregator, llm)
+    transcript.attach(user_aggregator, assistant_aggregator, llms)
 
     pipeline = Pipeline(
         [
@@ -93,10 +99,16 @@ async def bot(runner_args: RunnerArguments):
         params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
         observers=[latency],
         idle_timeout_secs=runner_args.pipeline_idle_timeout_secs,
-        processor_unusable_policy=ProcessorUnusablePolicy.END,
+        # With a backup LLM, a dead primary should fail over instead of ending the call.
+        processor_unusable_policy=(
+            ProcessorUnusablePolicy.CONTINUE if len(llms) > 1 else ProcessorUnusablePolicy.END
+        ),
     )
     runner = WorkerRunner(handle_sigint=runner_args.handle_sigint)
     await runner.add_workers(worker)
+
+    if isinstance(llm, LLMSwitcher):
+        enable_failover(llm, worker)
 
     @transport.event_handler("on_client_connected")
     async def on_client_connected(_transport, _client):
