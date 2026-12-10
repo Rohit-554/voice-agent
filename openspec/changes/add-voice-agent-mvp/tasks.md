@@ -7,7 +7,7 @@
 
 ## 2. Configuration
 
-- [ ] 2.1 Implement `config.py` (env loading, provider selection, validation with signup URLs, no key values in messages); verify with unit tests for default provider, gemini selection, missing key and unknown provider
+- [x] 2.1 Implement `config.py` (env loading, provider selection, validation with signup URLs, no key values in messages); verify with unit tests for default provider, gemini selection, missing key and unknown provider
 
 ## 3. Appointment tools
 
