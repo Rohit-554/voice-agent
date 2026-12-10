@@ -28,3 +28,14 @@ def test_groq_llm_by_default(settings):
 def test_gemini_llm_when_selected():
     s = load_settings({"GROQ_API_KEY": "k", "LLM_PROVIDER": "gemini", "GOOGLE_API_KEY": "g"})
     assert isinstance(build_llm(s, "hi"), GoogleLLMService)
+
+
+def test_user_aggregator_has_vad():
+    # Without VAD, Groq Whisper never receives a speech segment and the agent hears nothing.
+    from pipecat.audio.vad.silero import SileroVADAnalyzer
+    from pipecat.processors.aggregators.llm_context import LLMContext
+
+    from voice_agent.bot import build_aggregators
+
+    user, _ = build_aggregators(LLMContext())
+    assert isinstance(user._params.vad_analyzer, SileroVADAnalyzer)

@@ -6,12 +6,16 @@ from importlib.resources import files
 
 from dotenv import load_dotenv
 from loguru import logger
+from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.frames.frames import LLMRunFrame
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker, ProcessorUnusablePolicy
 from pipecat.processors.aggregators.llm_context import LLMContext
-from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
+from pipecat.processors.aggregators.llm_response_universal import (
+    LLMContextAggregatorPair,
+    LLMUserAggregatorParams,
+)
 from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.transports.base_transport import TransportParams
@@ -35,14 +39,21 @@ def system_prompt(settings: Settings, today: date | None = None) -> str:
     )
 
 
+def build_aggregators(context: LLMContext) -> LLMContextAggregatorPair:
+    # VAD is off unless passed here, and Groq Whisper only transcribes VAD-marked speech.
+    # Turn ends are then decided by Pipecat's default local smart-turn v3 model.
+    return LLMContextAggregatorPair(
+        context, user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer())
+    )
+
+
 async def bot(runner_args: RunnerArguments):
     settings = load_settings()
     transport = await create_transport(runner_args, TRANSPORT_PARAMS)
 
     store = AppointmentStore(settings.db_path)
     context = LLMContext(tools=make_tools(store))
-    # Default turn strategies: Silero VAD plus the local smart-turn v3 model.
-    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
+    user_aggregator, assistant_aggregator = build_aggregators(context)
 
     stt = build_stt(settings)
     llm = build_llm(settings, system_prompt(settings))
