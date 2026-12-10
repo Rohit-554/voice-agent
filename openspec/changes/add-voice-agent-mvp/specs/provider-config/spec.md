@@ -41,3 +41,14 @@ The system SHALL run voice activity detection, end-of-turn detection, text-to-sp
 #### Scenario: No TTS key needed
 - **WHEN** the agent runs with only STT and LLM keys configured
 - **THEN** the agent speaks replies
+
+### Requirement: Optional GPU text-to-speech
+The system SHALL run text-to-speech on an NVIDIA GPU when the optional GPU runtime is installed and the device setting allows it, and SHALL fall back to the CPU with a warning when a GPU is requested but unavailable.
+
+#### Scenario: GPU runtime installed
+- **WHEN** the GPU runtime is installed and the TTS device is `auto` or `cuda`
+- **THEN** speech is synthesised on the GPU
+
+#### Scenario: GPU requested without the runtime
+- **WHEN** the TTS device is `cuda` and the GPU runtime is not installed
+- **THEN** the agent logs a warning pointing to the setup instructions and speaks using the CPU

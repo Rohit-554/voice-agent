@@ -46,10 +46,31 @@ All settings live in `.env`. See [`.env.example`](.env.example) for the full lis
 | `GROQ_LLM_MODEL`, `GROQ_STT_MODEL`, `GEMINI_MODEL` | Pipecat defaults | Override model names |
 | `KOKORO_VOICE` | `af_heart` | Any [Kokoro voice](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) |
 | `KOKORO_SPEED` | `1.0` | 0.5 to 2.0 |
+| `KOKORO_DEVICE` | `auto` | `auto`, `cpu` or `cuda`; see [GPU acceleration](#gpu-acceleration-optional-nvidia) |
 | `CLINIC_NAME` | `Sunrise Clinic` | Used in the example prompt |
 | `DATA_DIR` | `.` | Where `appointments.db` and `transcripts/` are written |
 
 If Groq's free-tier rate limits get in the way, set `LLM_PROVIDER=gemini` to move the LLM to Gemini's free tier.
+
+## GPU acceleration (optional, NVIDIA)
+
+Kokoro on a laptop CPU takes around 2 seconds per sentence, which makes replies feel slow. On even a small NVIDIA GPU it takes about 0.3 seconds.
+
+| Kokoro, short sentence | Ryzen 5 4600H (CPU) | GTX 1650, 4 GB (GPU) |
+|---|---|---|
+| Time to synthesise | ~2.4 s | ~0.3 s |
+
+You need an NVIDIA driver 570 or newer. No CUDA toolkit install is needed; the libraries come from pip.
+
+```bash
+uv sync
+uv pip install --reinstall-package onnxruntime-gpu -r requirements-gpu.txt
+uv run voice-agent      # logs "Loading Kokoro TTS on GPU"
+```
+
+`KOKORO_DEVICE=auto` (the default) uses the GPU when it is available. Set `cpu` to force the CPU.
+
+Running `uv sync` again removes the GPU build, so repeat the `uv pip install` line afterwards. `uv run` leaves it in place.
 
 ## How it works
 

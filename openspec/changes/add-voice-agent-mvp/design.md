@@ -36,6 +36,15 @@ because free-tier model availability changes.
 **Kokoro TTS on CPU.** Free cloud TTS tiers are the first to run out in voice apps. Kokoro
 (82M, ONNX) runs on CPU, downloads its model on first use and sounds natural in English.
 
+**Optional Kokoro on GPU via the CUDA 12 build of ONNX Runtime.** Measured on the reference
+laptop, CPU Kokoro needs ~2.4 s for a short sentence; the GTX 1650 needs ~0.3 s after a one-time
+~2 s warm-up. `onnxruntime-gpu` 1.27+ targets CUDA 13, which needs NVIDIA drivers 580+, so the GPU
+extra pins 1.26.0 with CUDA 12.8 and cuDNN 9.10 pip wheels (cuDNN 9.29 fails on driver 572). The
+CPU `onnxruntime` is pinned to the same 1.26.0 so the GPU build overlays it with identical Python
+files. It is installed with `uv pip` rather than as a project extra because both distributions
+own the `onnxruntime` module; `uv run` keeps the overlay, a full `uv sync` removes it.
+`KOKORO_DEVICE=auto|cpu|cuda` selects the provider through kokoro-onnx's `ONNX_PROVIDER`.
+
 **Pipecat's default turn strategies (Silero VAD + local smart-turn v3).** Already local and
 tuned; no custom turn logic in v1.
 
