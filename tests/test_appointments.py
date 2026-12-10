@@ -29,13 +29,13 @@ def test_closed_day_has_no_slots_and_next_open_day_is_monday(store):
 
 
 def test_booked_slot_is_no_longer_open(store):
-    assert store.book(at(MONDAY, 10), "Asha", "98765").ok
+    assert store.book(at(MONDAY, 10), "Asha", "9876543210").ok
     assert at(MONDAY, 10) not in store.open_slots(MONDAY)
 
 
 def test_double_booking_fails(store):
-    assert store.book(at(MONDAY, 10), "Asha", "98765").ok
-    second = store.book(at(MONDAY, 10), "Ravi", "12345")
+    assert store.book(at(MONDAY, 10), "Asha", "9876543210").ok
+    second = store.book(at(MONDAY, 10), "Ravi", "9123456780")
     assert not second.ok and "taken" in second.message
 
 
@@ -49,13 +49,13 @@ def test_double_booking_fails(store):
     ],
 )
 def test_invalid_slots_are_rejected(store, slot, reason):
-    result = store.book(slot, "Asha", "98765")
+    result = store.book(slot, "Asha", "9876543210")
     assert not result.ok and reason in result.message
 
 
 def test_bookings_persist_across_instances(tmp_path):
     path = tmp_path / "a.db"
-    AppointmentStore(path).book(at(MONDAY, 11), "Asha", "98765")
+    AppointmentStore(path).book(at(MONDAY, 11), "Asha", "9876543210")
     assert at(MONDAY, 11) not in AppointmentStore(path).open_slots(MONDAY)
 
 
@@ -84,8 +84,8 @@ async def test_tool_reports_closed_day_with_next_open_day(store):
 async def test_tool_booking_conflict_offers_alternatives(store):
     _, book_appointment = make_tools(store)
     first, second = FakeParams(), FakeParams()
-    await book_appointment(first, MONDAY.isoformat(), "10:00", "Asha", "98765")
-    await book_appointment(second, MONDAY.isoformat(), "10:00", "Ravi", "12345")
+    await book_appointment(first, MONDAY.isoformat(), "10:00", "Asha", "9876543210")
+    await book_appointment(second, MONDAY.isoformat(), "10:00", "Ravi", "9123456780")
     assert first.result["booked"] is True
     assert second.result["booked"] is False
     assert {"time": "09:00", "spoken": "nine AM"} in second.result["other_open_slots"]
@@ -130,3 +130,10 @@ async def test_no_slots_left_today_points_to_next_open_day(tmp_path):
 )
 def test_spoken_time(hh, mm, spoken):
     assert spoken_time(at(MONDAY, hh, mm)) == spoken
+
+
+def test_rejects_short_phone_number(tmp_path):
+    store = AppointmentStore(tmp_path / "a.db", now=lambda: datetime(2026, 12, 7, 8, 0))
+    result = store.book(datetime(2026, 12, 7, 10, 0), "Asha Rao", "7870")
+    assert not result.ok
+    assert "ten digits" in result.message

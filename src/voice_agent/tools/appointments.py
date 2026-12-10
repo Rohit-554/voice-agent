@@ -76,6 +76,8 @@ class AppointmentStore:
     def book(self, slot: datetime, patient_name: str, phone: str) -> BookingResult:
         if not patient_name.strip() or not phone.strip():
             return BookingResult(False, "A patient name and phone number are both required.")
+        if sum(ch.isdigit() for ch in phone) < 10:
+            return BookingResult(False, "The phone number needs all ten digits.")
         if not self.is_open(slot.date()):
             return BookingResult(False, "The clinic is closed that day.")
         if slot not in self.all_slots(slot.date()):
