@@ -24,6 +24,7 @@ from pipecat.workers.runner import WorkerRunner
 
 from voice_agent.config import ConfigError, Settings, load_settings
 from voice_agent.failover import FailoverOnLimits, enable_failover
+from voice_agent.guard import StopAfterQuestion
 from voice_agent.services import build_llms, build_stt, build_tts
 from voice_agent.tools.appointments import AppointmentStore, make_tools
 from voice_agent.transcript import Transcript
@@ -82,6 +83,7 @@ async def bot(runner_args: RunnerArguments):
             stt,
             user_aggregator,
             llm,
+            StopAfterQuestion(),
             tts,
             transport.output(),
             assistant_aggregator,
