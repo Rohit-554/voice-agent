@@ -41,3 +41,15 @@ def test_kokoro_uses_the_speech_transforms(monkeypatch):
     monkeypatch.setattr(services, "select_kokoro_provider", lambda _d: "CPUExecutionProvider")
     services.build_tts(load_settings({"GROQ_API_KEY": "k"}))
     assert ("*", strip_unspeakable) in captured["text_transforms"]
+
+
+@pytest.mark.parametrize(
+    "garbled",
+    ["I\u2019m only \u2026 \u2026...", "The \u2026 \u2026......\u2026 The", "a \ufffd b \ufffd"],
+)
+async def test_drops_degenerate_output(garbled):
+    assert await strip_unspeakable(garbled) == ""
+
+
+async def test_keeps_a_single_ellipsis():
+    assert await strip_unspeakable("Let me see... yes, four PM.") == "Let me see... yes, four PM."

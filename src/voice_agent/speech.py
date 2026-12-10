@@ -9,10 +9,14 @@ _LATEX_COMMAND = re.compile(r"\\[a-zA-Z]+")
 _BRACKETED = re.compile(r"\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\}")
 _LEFTOVER = re.compile(r"[\\{}\[\]()_^]")
 _SPACES = re.compile(r"\s{2,}")
+# Ellipses or replacement characters, a sign the model's output has degenerated.
+_GARBLE = re.compile(r"\u2026|\.{3}|\ufffd")
 
 
 async def strip_unspeakable(text: str, _text_type: str = "*") -> str:
     """Drop LaTeX, bracketed or parenthetical asides, and the symbols they leave behind."""
+    if len(_GARBLE.findall(text)) >= 2:
+        return ""
     text = _LATEX_DELIMITERS.sub(" ", text)
     text = _LATEX_COMMAND.sub(" ", text)
     # Repeat so nested asides like "(see (a))" go too.
