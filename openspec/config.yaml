@@ -1,0 +1,43 @@
+schema: spec-driven
+
+context: |
+  Open-source, zero-cost voice agent built on Pipecat (Python 3.11+, managed with uv).
+  Hard constraint: every dependency must be free to use. Cloud services are limited to
+  free tiers (Groq for STT and LLM, Gemini as LLM fallback, Sarvam optional for Indic
+  languages). Everything else runs on the developer's machine: Silero VAD, smart-turn
+  detection, Kokoro TTS on CPU, SmallWebRTC browser transport, SQLite for tool data.
+  Reference hardware: Windows laptop, Ryzen 5 4600H, 32 GB RAM, GTX 1650 (4 GB VRAM).
+  Target: sub-1.5 s voice-to-voice latency on that hardware.
+  Conventions: conventional commits, small focused commits, no secrets in the repo
+  (keys live in .env, .env.example lists names only), MIT licence.
+
+# Project context (optional)
+# This is shown to AI when creating artifacts.
+# Add your tech stack, conventions, style guides, domain knowledge, etc.
+# Example:
+#   context: |
+#     Tech stack: TypeScript, React, Node.js
+#     We use conventional commits
+#     Domain: e-commerce platform
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always include a "Non-goals" section
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
