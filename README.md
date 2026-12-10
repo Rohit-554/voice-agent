@@ -1,3 +1,93 @@
 # voice-agent
 
-Work in progress. See openspec/changes/add-voice-agent-mvp for the plan.
+A voice AI agent you can run for **₹0 / $0**, on an ordinary laptop.
+
+Talk to it in your browser. It listens, decides when you've finished speaking, thinks, and talks back, and you can interrupt it mid-sentence. The included example is a clinic receptionist that checks open slots and books appointments.
+
+Only speech-to-text and the LLM go to the cloud, on **free tiers**. Everything else runs on your machine:
+
+| Part | Runs on | Cost |
+|---|---|---|
+| Speech-to-text: Whisper large v3 turbo | Groq free tier | Free |
+| LLM | Groq free tier, or Gemini free tier | Free |
+| Voice activity detection: Silero | Your CPU | Free |
+| End-of-turn detection: smart-turn v3 | Your CPU | Free |
+| Text-to-speech: Kokoro | Your CPU | Free |
+| Browser audio: SmallWebRTC | Your machine | Free |
+| Bookings and transcripts: SQLite, JSON | Your disk | Free |
+
+Built on [Pipecat](https://github.com/pipecat-ai/pipecat). Developed on a Ryzen 5 laptop with 32 GB RAM and a GTX 1650; no GPU is required.
+
+## Quick start
+
+You need [uv](https://docs.astral.sh/uv/) and a free [Groq API key](https://console.groq.com/keys).
+
+```bash
+git clone https://github.com/Rohit-554/voice-agent.git
+cd voice-agent
+cp .env.example .env        # then paste your GROQ_API_KEY into .env
+uv sync
+uv run voice-agent
+```
+
+Open http://localhost:7860, click **Connect**, allow the microphone and say hello.
+
+The first connection downloads the Kokoro voice model (about 300 MB) and the turn-detection model, so give it a minute. Later starts are fast.
+
+## Configuration
+
+All settings live in `.env`. See [`.env.example`](.env.example) for the full list.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `GROQ_API_KEY` | required | Speech-to-text, and the LLM when `LLM_PROVIDER=groq` |
+| `LLM_PROVIDER` | `groq` | `groq` or `gemini` |
+| `GOOGLE_API_KEY` | | Required when `LLM_PROVIDER=gemini` ([free key](https://aistudio.google.com/apikey)) |
+| `GROQ_LLM_MODEL`, `GROQ_STT_MODEL`, `GEMINI_MODEL` | Pipecat defaults | Override model names |
+| `KOKORO_VOICE` | `af_heart` | Any [Kokoro voice](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) |
+| `KOKORO_SPEED` | `1.0` | 0.5 to 2.0 |
+| `CLINIC_NAME` | `Sunrise Clinic` | Used in the example prompt |
+| `DATA_DIR` | `.` | Where `appointments.db` and `transcripts/` are written |
+
+If Groq's free-tier rate limits get in the way, set `LLM_PROVIDER=gemini` to move the LLM to Gemini's free tier.
+
+## How it works
+
+```
+mic ─► SmallWebRTC ─► Groq Whisper ─► turn detection ─► LLM (+ tools) ─► Kokoro ─► speaker
+                       (cloud)        Silero + smart-turn  (cloud)       (local)
+```
+
+```
+src/voice_agent/
+  bot.py               pipeline and entry point
+  config.py            settings from .env, validated at startup
+  services.py          builds STT, LLM and TTS
+  prompts/system.md    the agent's instructions
+  tools/appointments.py  example tools backed by SQLite
+  transcript.py        saves each conversation to transcripts/
+```
+
+Each turn's response latency (end of your speech to start of the agent's voice) is printed in the console.
+
+## Make it your own
+
+1. Edit `src/voice_agent/prompts/system.md` to change who the agent is.
+2. Replace `src/voice_agent/tools/appointments.py` with your own tools. A tool is an async function taking `params` plus typed arguments, with a docstring that describes it; Pipecat turns the docstring into the schema the LLM sees. Return results with `await params.result_callback({...})`.
+3. Register your tools in `bot.py` where `make_tools(store)` is passed to `LLMContext`.
+
+## Roadmap
+
+Planned work is tracked as [OpenSpec](https://github.com/Fission-AI/OpenSpec) changes in [`openspec/changes`](openspec/changes).
+
+- Hindi and other Indian languages via Sarvam
+- Phone calls (Twilio, Exotel, SIP)
+- A fully local mode for machines with a bigger GPU
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+[MIT](LICENSE)
