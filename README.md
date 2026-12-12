@@ -4,7 +4,7 @@
 
 **A real-time voice AI agent that runs on a laptop and costs nothing.**
 
-Speak to it in your browser, in English or Hinglish. It listens, knows when you have finished, looks things up with tools, and answers in a natural voice, and you can interrupt it mid-sentence. The included example is a clinic receptionist that answers questions and books appointments.
+Speak to it in your browser, in English or in Hindi and Hinglish. It listens, knows when you have finished, looks things up with tools, and answers in a natural voice, and you can interrupt it mid-sentence. The included example is a clinic receptionist that answers questions and books appointments.
 
 [![CI](https://github.com/Rohit-554/voice-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Rohit-554/voice-agent/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
@@ -23,7 +23,7 @@ Speak to it in your browser, in English or Hinglish. It listens, knows when you 
 - [Quick start](#quick-start)
 - [How it works](#how-it-works)
 - [Configuration](#configuration)
-- [Hindi and Hinglish](#hindi-and-hinglish)
+- [Indian languages: Hindi and Hinglish](#indian-languages-hindi-and-hinglish)
 - [Free-tier limits and automatic backup](#free-tier-limits-and-automatic-backup)
 - [GPU acceleration](#gpu-acceleration-optional-nvidia)
 - [Performance](#performance)
@@ -44,12 +44,13 @@ Most voice-agent stacks assume paid speech, LLM and voice APIs from day one. Thi
 | Text-to-speech: Kokoro 82M | Your CPU or GPU | Free |
 | Browser audio: SmallWebRTC | Your machine | Free |
 | Bookings and transcripts: SQLite, JSON | Your disk | Free |
+| Optional, Hindi only: Sarvam speech-to-text and voice | Sarvam API | Paid, with sign-up credits |
 
 Developed and measured on a Ryzen 5 4600H laptop with 32 GB RAM and a GTX 1650. A GPU is optional.
 
 ## Features
 
-- **English or Hinglish.** One setting switches speech recognition, the LLM's replies, spoken times and the voice to Hindi and Hinglish.
+- **Indian languages.** One setting switches speech recognition, the LLM's replies, spoken times and the voice to Hindi and Hinglish. Add a Sarvam key for natural Indian voices and speech recognition built for code-mixed speech.
 - **Natural turn-taking.** Silero VAD plus the smart-turn model decide when you have actually finished speaking, so pauses mid-sentence do not trigger a reply. You can talk over the agent to interrupt it.
 - **Tool use.** The LLM checks real availability and makes real bookings through plain Python functions backed by SQLite. Double bookings, past times and incomplete phone numbers are rejected.
 - **Two LLM providers with automatic failover.** If the active provider hits a rate limit or goes down mid-call, the other one answers the same turn, typically within a second.
@@ -57,7 +58,7 @@ Developed and measured on a Ryzen 5 4600H laptop with 32 GB RAM and a GTX 1650. 
 - **Guard rails in code, not only in the prompt.** Every reply stops at its first question, so the agent never answers on the caller's behalf, and degenerate model output is never spoken.
 - **Transcripts.** Every conversation, including tool calls, is written to `transcripts/` as JSON after each turn.
 - **Latency logging.** The time from the end of your speech to the agent's first sound is printed for every turn.
-- **Small and readable.** About 600 lines of Python with 71 tests; lint and tests run in CI.
+- **Small and readable.** About 900 lines of Python with 91 tests; lint and tests run in CI.
 
 ## See it in action
 
@@ -140,11 +141,11 @@ All settings live in `.env`. See [`.env.example`](.env.example) for the full lis
 | `GROQ_API_KEY` | required | Speech-to-text, and the Groq LLM |
 | `LLM_PROVIDER` | `groq` | Main LLM: `groq` or `gemini`. The other becomes the backup when its key is set |
 | `GOOGLE_API_KEY` | | Gemini key. Required for `LLM_PROVIDER=gemini`; otherwise enables Gemini as the backup |
-| `AGENT_LANGUAGE` | `en` | `en` for English, `hi` for Hindi and Hinglish; see [Hindi and Hinglish](#hindi-and-hinglish) |
+| `AGENT_LANGUAGE` | `en` | `en` for English, `hi` for Hindi and Hinglish; see [Indian languages](#indian-languages-hindi-and-hinglish) |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Override the Gemini model |
 | `GROQ_LLM_MODEL`, `GROQ_STT_MODEL` | Pipecat defaults | Override Groq model names |
 | `GROQ_REASONING_EFFORT` | `low` | `low`, `medium`, `high`, or `off` for models without reasoning |
-| `SARVAM_API_KEY` | | Optional. With `AGENT_LANGUAGE=hi`, Sarvam does speech-to-text and the voice; see [Hindi and Hinglish](#hindi-and-hinglish) |
+| `SARVAM_API_KEY` | | Optional. With `AGENT_LANGUAGE=hi`, Sarvam does speech-to-text and the voice; see [Indian languages](#indian-languages-hindi-and-hinglish) |
 | `SARVAM_VOICE` | `priya` | A Sarvam bulbul:v3 speaker |
 | `KOKORO_VOICE` | `af_heart`, or `hf_alpha` for Hindi | Any [Kokoro voice](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) |
 | `KOKORO_SPEED` | `1.0` | 0.5 to 2.0; also sets the Sarvam voice's pace |
@@ -154,9 +155,19 @@ All settings live in `.env`. See [`.env.example`](.env.example) for the full lis
 
 **Which LLM should be primary?** Gemini 3.5 Flash Lite followed the booking flow without a mistake in testing and is the recommended choice (`LLM_PROVIDER=gemini`). Groq's GPT-OSS 120B is about half a second faster per reply but sometimes writes past its own question; the stop-at-first-question guard covers this, so it is a reasonable choice when speed matters most.
 
-## Hindi and Hinglish
+## Indian languages: Hindi and Hinglish
 
 Set `AGENT_LANGUAGE=hi` and the agent talks the way a receptionist in North India would: Hindi sentences with everyday English words such as appointment, doctor and slot.
+
+A real Hinglish call on the reference laptop, with Gemini as the LLM and Sarvam for listening and speaking:
+
+**Listing treatments, then offering times read aloud in Hindi**
+
+![Agent answering in Hindi and offering शाम चार बजे and शाम साढ़े चार बजे](docs/screenshots/hinglish-treatments.png)
+
+**Confirming and booking through a tool call**
+
+![Agent confirming the booking in Hindi after a successful function call](docs/screenshots/hinglish-booked.png)
 
 ```text
 Caller:  आप कौन से treatments offer करते हो?
@@ -170,16 +181,26 @@ What changes with `hi`:
 - **Listening:** Whisper transcribes in Hindi with a Hinglish prompt, so English words keep their English spelling for the LLM.
 - **Replies:** the LLM writes Hinglish in Devanagari, English words included (अपॉइंटमेंट), because Kokoro's Hindi voice only pronounces Devanagari reliably. Words that slip into another script, such as Cyrillic, are dropped before speech.
 - **Times:** the booking tool returns them in spoken Hindi, with the right words for half hours: सुबह साढ़े दस बजे, दोपहर डेढ़ बजे, दोपहर ढाई बजे.
-- **Voice:** Kokoro's Hindi voice `hf_alpha` (also `hf_beta`, `hm_omega`, `hm_psi`).
+- **Voice:** Kokoro's Hindi voice `hf_alpha` (also `hf_beta`, `hm_omega`, `hm_psi`), or Sarvam's voices if you add a key.
 
-### Better Hindi voices with Sarvam (optional)
+### Natural Indian voices with Sarvam (optional, recommended for Hindi)
 
 Kokoro's Hindi voice is free and runs locally, but it sounds synthetic. [Sarvam](https://www.sarvam.ai) builds speech models for Indian languages. Add a `SARVAM_API_KEY` and, for Hindi only, the agent switches to:
 
 - **Speech-to-text:** Sarvam `saaras:v4` in codemix mode, which writes Hindi in Devanagari and English words in Latin script.
 - **Voice:** Sarvam `bulbul:v3` over a streaming connection, with natural Indian voices. Pick one with `SARVAM_VOICE`.
 
-English conversations keep Whisper and Kokoro either way. Sarvam is a paid API with sign-up credits, so this is the one part of the project that is not free.
+English conversations keep Whisper and Kokoro either way. Sarvam is a paid API with sign-up credits, so this is the one part of the project that is not free; without a key, Hindi runs on the free stack.
+
+Measured in the live Hinglish call above:
+
+| | Sarvam |
+|---|---|
+| Speech-to-text, per utterance | ~0.45 to 0.65 s |
+| Voice, time to first audio (streaming) | ~0.2 s |
+| Response latency, median of 11 turns | ~2.1 s |
+
+Most of the remaining latency is the LLM. Sarvam keeps spoken digits as words ("नौ आठ सात") where Whisper writes numerals; the LLM handles both.
 
 Gemini handled Hinglish well in testing (30 of 30 test replies correct); Groq's GPT-OSS sometimes mixed in Latin script and misread times, so use `LLM_PROVIDER=gemini` for Hindi.
 
@@ -247,7 +268,7 @@ CI runs the same checks on every push. See [CONTRIBUTING.md](CONTRIBUTING.md) fo
 
 ## Roadmap
 
-- More Indian languages, such as Tamil, Telugu and Bengali, via Sarvam
+- More Indian languages, such as Tamil, Telugu and Bengali. Sarvam's models already cover them; each needs a prompt addendum and spoken-time rules like [`language.py`](src/voice_agent/language.py)
 - Phone calls through Twilio, Exotel or SIP
 - A fully local mode for machines with a larger GPU
 - An evaluation script that replays recorded conversations against the prompt
