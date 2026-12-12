@@ -52,3 +52,8 @@ def test_kokoro_device_defaults_to_auto_and_rejects_unknown():
     assert load_settings({"GROQ_API_KEY": SECRET}).kokoro_device == "auto"
     with pytest.raises(ConfigError, match="auto, cpu, cuda"):
         load_settings({"GROQ_API_KEY": SECRET, "KOKORO_DEVICE": "tpu"})
+
+
+def test_unsupported_agent_language_is_rejected():
+    with pytest.raises(ConfigError, match="AGENT_LANGUAGE"):
+        load_settings({"GROQ_API_KEY": "k", "AGENT_LANGUAGE": "fr"})

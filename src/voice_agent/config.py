@@ -7,6 +7,9 @@ from pathlib import Path
 
 LLM_PROVIDERS = ("groq", "gemini")
 KOKORO_DEVICES = ("auto", "cpu", "cuda")
+# "hi" is Hindi and Hinglish.
+AGENT_LANGUAGES = ("en", "hi")
+DEFAULT_VOICES = {"en": "af_heart", "hi": "hf_alpha"}
 REASONING_EFFORTS = ("low", "medium", "high", "none", "default", "off")
 
 SIGNUP_URLS = {
@@ -28,6 +31,7 @@ class Settings:
     groq_stt_model: str | None
     groq_reasoning_effort: str | None
     gemini_model: str | None
+    agent_language: str
     kokoro_voice: str
     kokoro_speed: float
     kokoro_device: str
@@ -87,6 +91,13 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
             f"KOKORO_DEVICE={device!r} is not supported. Use one of: {', '.join(KOKORO_DEVICES)}."
         )
 
+    language = (_get(env, "AGENT_LANGUAGE") or "en").lower()
+    if language not in AGENT_LANGUAGES:
+        raise ConfigError(
+            f"AGENT_LANGUAGE={language!r} is not supported. "
+            f"Use one of: {', '.join(AGENT_LANGUAGES)}."
+        )
+
     effort = (_get(env, "GROQ_REASONING_EFFORT") or "low").lower()
     if effort not in REASONING_EFFORTS:
         raise ConfigError(
@@ -103,7 +114,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         # "off" sends no value, for Groq models that reject the parameter.
         groq_reasoning_effort=None if effort == "off" else effort,
         gemini_model=_get(env, "GEMINI_MODEL"),
-        kokoro_voice=_get(env, "KOKORO_VOICE") or "af_heart",
+        agent_language=language,
+        kokoro_voice=_get(env, "KOKORO_VOICE") or DEFAULT_VOICES[language],
         kokoro_speed=speed,
         kokoro_device=device,
         clinic_name=_get(env, "CLINIC_NAME") or "Sunrise Clinic",
