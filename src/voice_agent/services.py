@@ -9,6 +9,11 @@ from pipecat.services.groq.llm import GroqLLMService
 from pipecat.services.groq.stt import GroqSTTService
 from pipecat.services.kokoro.tts import KokoroTTSService
 from pipecat.services.llm_service import LLMService
+from pipecat.services.sarvam.stt import SarvamHttpSTTService
+from pipecat.services.sarvam.tts import SarvamTTSService
+from pipecat.services.stt_service import STTService
+from pipecat.services.tts_service import TTSService
+from pipecat.transcriptions.language import Language
 
 from voice_agent.config import Settings
 from voice_agent.language import profile
@@ -20,7 +25,16 @@ def _model(value: str | None) -> dict:
     return {"model": value} if value else {}
 
 
-def build_stt(settings: Settings) -> GroqSTTService:
+def build_stt(settings: Settings) -> STTService:
+    if settings.uses_sarvam:
+        logger.info("Speech-to-text: Sarvam saaras:v4 (codemix)")
+        # codemix writes Hindi in Devanagari and English words in Latin script.
+        return SarvamHttpSTTService(
+            api_key=settings.sarvam_api_key,
+            mode="codemix",
+            keyterms=[settings.clinic_name, "appointment", "doctor", "consultation fee"],
+            settings=SarvamHttpSTTService.Settings(language=Language.HI_IN),
+        )
     lang = profile(settings.agent_language, settings.clinic_name)
     return GroqSTTService(
         api_key=settings.groq_api_key,
@@ -113,7 +127,19 @@ def strip_language_marks(kokoro) -> None:
     kokoro.tokenizer.phonemize = without_marks
 
 
-def build_tts(settings: Settings) -> KokoroTTSService:
+def build_tts(settings: Settings) -> TTSService:
+    if settings.uses_sarvam:
+        logger.info(f"Text-to-speech: Sarvam bulbul:v3, voice {settings.sarvam_voice}")
+        return SarvamTTSService(
+            api_key=settings.sarvam_api_key,
+            settings=SarvamTTSService.Settings(
+                model="bulbul:v3",
+                voice=settings.sarvam_voice,
+                language=Language.HI_IN,
+                pace=settings.kokoro_speed,
+            ),
+            text_transforms=text_transforms(settings.agent_language),
+        )
     provider = select_kokoro_provider(settings.kokoro_device)
     logger.info(f"Loading Kokoro TTS on {'GPU' if provider.startswith('CUDA') else 'CPU'}.")
     logger.info("The first run downloads the model (~300 MB), please wait.")

@@ -3062,6 +3062,9 @@ runner = [
     { name = "segno" },
     { name = "uvicorn" },
 ]
+sarvam = [
+    { name = "sarvamai" },
+]
 webrtc = [
     { name = "aiortc" },
     { name = "opencv-python-headless" },
@@ -4028,6 +4031,22 @@ wheels = [
 ]
 
 [[package]]
+name = "sarvamai"
+version = "0.1.28"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "pydantic-core" },
+    { name = "typing-extensions" },
+    { name = "websockets" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/23/44/57a7a37be64953bb0bec9f674e92a9f8fb7070ce6aeb44c6f22720458b40/sarvamai-0.1.28.tar.gz", hash = "sha256:bc52f0c849e429d1a4493e49b1b4b65bf06965f3936d4eb6ee3da3130452e7ea", size = 139022, upload-time = "2026-04-20T08:05:12.185Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/84/90/95cd195a3a2ae9a9973c6a05705207e8dd97b5aea90339bc24343cb54850/sarvamai-0.1.28-py3-none-any.whl", hash = "sha256:52e71c0a0f521552d4d948ec452699b44554a56e64ee354b14da2efc9d9046b3", size = 269335, upload-time = "2026-04-20T08:05:10.712Z" },
+]
+
+[[package]]
 name = "segno"
 version = "1.6.6"
 source = { registry = "https://pypi.org/simple" }
@@ -4479,7 +4498,7 @@ source = { editable = "." }
 dependencies = [
     { name = "loguru" },
     { name = "onnxruntime" },
-    { name = "pipecat-ai", extra = ["google", "groq", "kokoro", "local-smart-turn", "runner", "webrtc"] },
+    { name = "pipecat-ai", extra = ["google", "groq", "kokoro", "local-smart-turn", "runner", "sarvam", "webrtc"] },
     { name = "python-dotenv" },
 ]
 
@@ -4494,7 +4513,7 @@ dev = [
 requires-dist = [
     { name = "loguru", specifier = ">=0.7.3" },
     { name = "onnxruntime", specifier = "==1.26.0" },
-    { name = "pipecat-ai", extras = ["google", "groq", "kokoro", "local-smart-turn", "runner", "webrtc"], specifier = ">=1.18" },
+    { name = "pipecat-ai", extras = ["google", "groq", "kokoro", "local-smart-turn", "runner", "sarvam", "webrtc"], specifier = ">=1.18" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
 ]
 

@@ -15,6 +15,7 @@ REASONING_EFFORTS = ("low", "medium", "high", "none", "default", "off")
 SIGNUP_URLS = {
     "GROQ_API_KEY": "https://console.groq.com/keys",
     "GOOGLE_API_KEY": "https://aistudio.google.com/apikey",
+    "SARVAM_API_KEY": "https://dashboard.sarvam.ai",
 }
 
 
@@ -35,8 +36,15 @@ class Settings:
     kokoro_voice: str
     kokoro_speed: float
     kokoro_device: str
+    # Optional. With AGENT_LANGUAGE=hi, Sarvam does speech-to-text and the voice.
+    sarvam_api_key: str | None
+    sarvam_voice: str
     clinic_name: str
     data_dir: Path
+
+    @property
+    def uses_sarvam(self) -> bool:
+        return self.agent_language == "hi" and self.sarvam_api_key is not None
 
     @property
     def db_path(self) -> Path:
@@ -118,6 +126,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         kokoro_voice=_get(env, "KOKORO_VOICE") or DEFAULT_VOICES[language],
         kokoro_speed=speed,
         kokoro_device=device,
+        sarvam_api_key=_get(env, "SARVAM_API_KEY"),
+        sarvam_voice=(_get(env, "SARVAM_VOICE") or "priya").lower(),
         clinic_name=_get(env, "CLINIC_NAME") or "Sunrise Clinic",
         data_dir=Path(_get(env, "DATA_DIR") or "."),
     )
