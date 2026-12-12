@@ -13,6 +13,11 @@
 
 - [x] 3.1 Add `prompts/hinglish.md`, appended for `hi`; verify with a prompt eval on Gemini that replies are Devanagari Hinglish and keep the booking and scope rules (30/30; Groq 17/20)
 
-## 4. Verification
+## 4. Sarvam for Hindi
 
-- [ ] 4.1 Live call in Hinglish: ask about treatments, book an appointment, give the phone number in parts
+- [x] 4.1 With `SARVAM_API_KEY` and `AGENT_LANGUAGE=hi`, use Sarvam `saaras:v4` codemix and `bulbul:v3`; verify with unit tests that English and keyless Hindi keep Whisper and Kokoro
+- [ ] 4.2 Compare Sarvam and Whisper/Kokoro on a Hinglish round trip: transcript accuracy and time to first audio
+
+## 5. Verification
+
+- [ ] 5.1 Live call in Hinglish: ask about treatments, book an appointment, give the phone number in parts

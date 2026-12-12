@@ -144,8 +144,10 @@ All settings live in `.env`. See [`.env.example`](.env.example) for the full lis
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Override the Gemini model |
 | `GROQ_LLM_MODEL`, `GROQ_STT_MODEL` | Pipecat defaults | Override Groq model names |
 | `GROQ_REASONING_EFFORT` | `low` | `low`, `medium`, `high`, or `off` for models without reasoning |
+| `SARVAM_API_KEY` | | Optional. With `AGENT_LANGUAGE=hi`, Sarvam does speech-to-text and the voice; see [Hindi and Hinglish](#hindi-and-hinglish) |
+| `SARVAM_VOICE` | `priya` | A Sarvam bulbul:v3 speaker |
 | `KOKORO_VOICE` | `af_heart`, or `hf_alpha` for Hindi | Any [Kokoro voice](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) |
-| `KOKORO_SPEED` | `1.0` | 0.5 to 2.0 |
+| `KOKORO_SPEED` | `1.0` | 0.5 to 2.0; also sets the Sarvam voice's pace |
 | `KOKORO_DEVICE` | `auto` | `auto`, `cpu` or `cuda`; see [GPU acceleration](#gpu-acceleration-optional-nvidia) |
 | `CLINIC_NAME` | `Sunrise Clinic` | Used in the example prompt |
 | `DATA_DIR` | `.` | Where `appointments.db` and `transcripts/` are written |
@@ -169,6 +171,15 @@ What changes with `hi`:
 - **Replies:** the LLM writes Hinglish in Devanagari, English words included (अपॉइंटमेंट), because Kokoro's Hindi voice only pronounces Devanagari reliably. Words that slip into another script, such as Cyrillic, are dropped before speech.
 - **Times:** the booking tool returns them in spoken Hindi, with the right words for half hours: सुबह साढ़े दस बजे, दोपहर डेढ़ बजे, दोपहर ढाई बजे.
 - **Voice:** Kokoro's Hindi voice `hf_alpha` (also `hf_beta`, `hm_omega`, `hm_psi`).
+
+### Better Hindi voices with Sarvam (optional)
+
+Kokoro's Hindi voice is free and runs locally, but it sounds synthetic. [Sarvam](https://www.sarvam.ai) builds speech models for Indian languages. Add a `SARVAM_API_KEY` and, for Hindi only, the agent switches to:
+
+- **Speech-to-text:** Sarvam `saaras:v4` in codemix mode, which writes Hindi in Devanagari and English words in Latin script.
+- **Voice:** Sarvam `bulbul:v3` over a streaming connection, with natural Indian voices. Pick one with `SARVAM_VOICE`.
+
+English conversations keep Whisper and Kokoro either way. Sarvam is a paid API with sign-up credits, so this is the one part of the project that is not free.
 
 Gemini handled Hinglish well in testing (30 of 30 test replies correct); Groq's GPT-OSS sometimes mixed in Latin script and misread times, so use `LLM_PROVIDER=gemini` for Hindi.
 

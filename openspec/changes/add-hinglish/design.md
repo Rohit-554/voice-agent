@@ -28,6 +28,8 @@ Whisper with language `hi` and a short Hinglish prompt returns mixed script, for
 
 **Gemini for Hindi.** The prompt eval passed 30/30 on `gemini-3.5-flash-lite` and 17/20 on Groq `gpt-oss-120b`, which left English words in Latin script and misread a slot time.
 
+**Sarvam for Hindi speech, opt-in.** Kokoro's Hindi voice is intelligible but synthetic. Sarvam's models are trained for Indian languages and code-mixing, so when `SARVAM_API_KEY` is set and the language is Hindi, `saaras:v4` (HTTP, codemix mode) replaces Whisper and `bulbul:v3` (WebSocket streaming) replaces Kokoro. The HTTP speech-to-text service is segmented like Whisper, so the existing VAD and smart-turn setup is unchanged. English never uses Sarvam, and without a key Hindi stays fully free. The LLM is unchanged.
+
 ## Risks / Trade-offs
 
 - Kokoro's Hindi voices are less natural than its English ones.

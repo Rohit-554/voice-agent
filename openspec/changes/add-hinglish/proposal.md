@@ -12,6 +12,7 @@ Most callers to an Indian clinic speak Hindi or a mix of Hindi and English. An E
 - Kokoro switches to its Hindi phonemiser and a Hindi voice, unless `KOKORO_VOICE` is set.
 - Appointment tools return slot times in spoken Hindi ("सुबह साढ़े दस बजे"), and the holding line becomes "एक मिनट।".
 - English-only text expansion (currency, dates, units) is skipped for Hindi.
+- Optional: with a `SARVAM_API_KEY`, Hindi uses Sarvam `saaras:v4` speech-to-text (codemix) and the `bulbul:v3` voice instead of Whisper and Kokoro. English is unchanged.
 
 ## Capabilities
 
@@ -26,4 +27,4 @@ Most callers to an Indian clinic speak Hindi or a mix of Hindi and English. An E
 ## Impact
 
 - Code: `config.py`, `services.py`, `bot.py`, `speech.py`, `tools/appointments.py`, a new `language.py` and `prompts/hinglish.md`.
-- No new dependencies or services.
+- New dependency: Pipecat's `sarvam` extra (`sarvamai`). New optional service: Sarvam, paid, used only for Hindi when a key is set.
