@@ -1,6 +1,8 @@
+from types import SimpleNamespace
+
 import pytest
 
-from voice_agent.speech import strip_unspeakable, text_transforms
+from voice_agent.speech import drop_foreign_script, strip_unspeakable, text_transforms
 
 
 @pytest.mark.parametrize(
@@ -36,6 +38,7 @@ def test_kokoro_uses_the_speech_transforms(monkeypatch):
 
         def __init__(self, **kwargs):
             captured.update(kwargs)
+            self._kokoro = SimpleNamespace(tokenizer=SimpleNamespace(phonemize=lambda t, *a: t))
 
     monkeypatch.setattr(services, "KokoroTTSService", FakeKokoro)
     monkeypatch.setattr(services, "select_kokoro_provider", lambda _d: "CPUExecutionProvider")
@@ -53,3 +56,17 @@ async def test_drops_degenerate_output(garbled):
 
 async def test_keeps_a_single_ellipsis():
     assert await strip_unspeakable("Let me see... yes, four PM.") == "Let me see... yes, four PM."
+
+
+async def test_drops_words_in_other_scripts():
+    assert await drop_foreign_script("консультация fee पाँच सौ रुपये है।") == "fee पाँच सौ रुपये है।"
+
+
+async def test_keeps_devanagari_latin_and_digits():
+    text = "सुबह साढ़े दस बजे, doctor से मिलिए, 112 पर कॉल करें।"
+    assert await drop_foreign_script(text) == text
+
+
+def test_only_hindi_drops_other_scripts():
+    assert ("*", drop_foreign_script) in text_transforms("hi")
+    assert ("*", drop_foreign_script) not in text_transforms("en")

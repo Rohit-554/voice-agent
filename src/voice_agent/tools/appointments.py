@@ -112,12 +112,13 @@ def spoken_time(slot: datetime) -> str:
     return f"{hour}{minutes} {'AM' if slot.hour < 12 else 'PM'}"
 
 
-def _slot(slot: datetime) -> dict[str, str]:
-    return {"time": slot.strftime("%H:%M"), "spoken": spoken_time(slot)}
-
-
-def make_tools(store: AppointmentStore) -> list[Callable]:
+def make_tools(
+    store: AppointmentStore, spoken: Callable[[datetime], str] = spoken_time
+) -> list[Callable]:
     """Return the LLM tool functions bound to `store`. Pipecat reads their docstrings as schemas."""
+
+    def _slot(slot: datetime) -> dict[str, str]:
+        return {"time": slot.strftime("%H:%M"), "spoken": spoken(slot)}
 
     async def list_open_slots(params: FunctionCallParams, date: str):
         """List open appointment times on a date. Read times to the caller using `spoken` only.

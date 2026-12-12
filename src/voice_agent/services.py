@@ -1,6 +1,7 @@
 """Builds the STT, LLM and TTS services from settings."""
 
 import os
+import re
 
 from loguru import logger
 from pipecat.services.google.llm import GoogleLLMService
@@ -10,6 +11,7 @@ from pipecat.services.kokoro.tts import KokoroTTSService
 from pipecat.services.llm_service import LLMService
 
 from voice_agent.config import Settings
+from voice_agent.language import profile
 from voice_agent.speech import text_transforms
 
 
@@ -19,11 +21,12 @@ def _model(value: str | None) -> dict:
 
 
 def build_stt(settings: Settings) -> GroqSTTService:
-    # Whisper's prompt biases spelling and vocabulary toward the call's domain.
-    prompt = f"{settings.clinic_name} appointment booking call. Dates, times, names, phone numbers."
+    lang = profile(settings.agent_language, settings.clinic_name)
     return GroqSTTService(
         api_key=settings.groq_api_key,
-        settings=GroqSTTService.Settings(prompt=prompt, **_model(settings.groq_stt_model)),
+        settings=GroqSTTService.Settings(
+            language=lang.stt_language, prompt=lang.stt_prompt, **_model(settings.groq_stt_model)
+        ),
     )
 
 
@@ -95,13 +98,32 @@ def select_kokoro_provider(device: str, available: list[str] | None = None) -> s
     return provider
 
 
+# espeak marks a switch to another language, e.g. an English word in Hindi, with "(en)" and
+# "(hi)" in the phonemes, and Kokoro speaks the marks aloud. Text reaching the voice has had
+# all brackets removed, so these can only be such marks.
+_LANGUAGE_MARK = re.compile(r"\([a-z]{2,3}(?:-[a-z]+)?\)")
+
+
+def strip_language_marks(kokoro) -> None:
+    phonemize = kokoro.tokenizer.phonemize
+
+    def without_marks(text, lang="en-us", norm=True):
+        return _LANGUAGE_MARK.sub("", phonemize(text, lang, norm))
+
+    kokoro.tokenizer.phonemize = without_marks
+
+
 def build_tts(settings: Settings) -> KokoroTTSService:
     provider = select_kokoro_provider(settings.kokoro_device)
     logger.info(f"Loading Kokoro TTS on {'GPU' if provider.startswith('CUDA') else 'CPU'}.")
     logger.info("The first run downloads the model (~300 MB), please wait.")
-    return KokoroTTSService(
+    tts = KokoroTTSService(
         settings=KokoroTTSService.Settings(
-            voice=settings.kokoro_voice, speed=settings.kokoro_speed
+            voice=settings.kokoro_voice,
+            speed=settings.kokoro_speed,
+            language=profile(settings.agent_language, settings.clinic_name).tts_language,
         ),
-        text_transforms=text_transforms(),
+        text_transforms=text_transforms(settings.agent_language),
     )
+    strip_language_marks(tts._kokoro)
+    return tts

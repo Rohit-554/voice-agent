@@ -2,6 +2,7 @@
 
 import re
 
+from loguru import logger
 from pipecat.utils.text.transforms.voice_formatter import VoiceFormatter
 
 _LATEX_DELIMITERS = re.compile(r"\\[()\[\],;:! ]|\$\$?")
@@ -30,5 +31,32 @@ async def strip_unspeakable(text: str, _text_type: str = "*") -> str:
     return text if re.search(r"\w", text) else ""
 
 
-def text_transforms() -> list:
-    return [("*", strip_unspeakable), ("*", VoiceFormatter())]
+# A word with a letter that is neither Devanagari nor basic Latin, e.g. Cyrillic.
+_FOREIGN_WORD = re.compile(r"\S*[^\W\d_\u0900-\u097FA-Za-z]\S*")
+
+
+async def drop_foreign_script(text: str, _text_type: str = "*") -> str:
+    """Drop words the Hindi voice cannot pronounce. Gemini occasionally writes one in Cyrillic."""
+    dropped = _FOREIGN_WORD.findall(text)
+    if not dropped:
+        return text
+    logger.warning(f"Not speaking words in an unsupported script: {dropped}")
+    text = _SPACES.sub(" ", _FOREIGN_WORD.sub(" ", text)).strip()
+    return text if re.search(r"\w", text) else ""
+
+
+def text_transforms(language: str = "en") -> list:
+    if language == "en":
+        return [("*", strip_unspeakable), ("*", VoiceFormatter())]
+    # The other expansions write English words ("five hundred rupees"), which a Hindi
+    # voice mispronounces.
+    formatter = VoiceFormatter(
+        expand_phone_numbers=False,
+        normalize_acronyms=False,
+        expand_currency=False,
+        expand_percentages=False,
+        expand_units=False,
+        email_to_speech=False,
+        normalize_dates=False,
+    )
+    return [("*", strip_unspeakable), ("*", drop_foreign_script), ("*", formatter)]

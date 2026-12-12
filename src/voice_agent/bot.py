@@ -25,11 +25,10 @@ from pipecat.workers.runner import WorkerRunner
 from voice_agent.config import ConfigError, Settings, load_settings
 from voice_agent.failover import FailoverOnLimits, enable_failover
 from voice_agent.guard import StopAfterQuestion
+from voice_agent.language import profile
 from voice_agent.services import build_llms, build_stt, build_tts
 from voice_agent.tools.appointments import AppointmentStore, make_tools
 from voice_agent.transcript import Transcript
-
-HOLDING_LINE = "One moment."
 
 TRANSPORT_PARAMS = {
     "webrtc": lambda: TransportParams(audio_in_enabled=True, audio_out_enabled=True),
@@ -37,7 +36,11 @@ TRANSPORT_PARAMS = {
 
 
 def system_prompt(settings: Settings, now: datetime | None = None) -> str:
-    template = files("voice_agent.prompts").joinpath("system.md").read_text(encoding="utf-8")
+    prompts = files("voice_agent.prompts")
+    template = prompts.joinpath("system.md").read_text(encoding="utf-8")
+    addendum = profile(settings.agent_language, settings.clinic_name).prompt_addendum
+    if addendum:
+        template += "\n" + prompts.joinpath(addendum).read_text(encoding="utf-8")
     now = now or datetime.now()
     clock = now.strftime("%I:%M %p").lstrip("0")
     return template.format(
@@ -58,8 +61,9 @@ async def bot(runner_args: RunnerArguments):
     settings = load_settings()
     transport = await create_transport(runner_args, TRANSPORT_PARAMS)
 
+    lang = profile(settings.agent_language, settings.clinic_name)
     store = AppointmentStore(settings.db_path)
-    context = LLMContext(tools=make_tools(store))
+    context = LLMContext(tools=make_tools(store, lang.spoken_time))
     user_aggregator, assistant_aggregator = build_aggregators(context)
 
     stt = build_stt(settings)
@@ -69,7 +73,7 @@ async def bot(runner_args: RunnerArguments):
     tts = build_tts(settings)
 
     async def say_holding_line(_service, _function_calls):
-        await tts.queue_frame(TTSSpeakFrame(HOLDING_LINE))
+        await tts.queue_frame(TTSSpeakFrame(lang.holding_line))
 
     for service in llms:
         service.add_event_handler("on_function_calls_started", say_holding_line)
