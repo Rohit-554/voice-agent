@@ -4,7 +4,7 @@
 
 **A real-time voice AI agent that runs on a laptop and costs nothing.**
 
-Speak to it in your browser. It listens, knows when you have finished, looks things up with tools, and answers in a natural voice, and you can interrupt it mid-sentence. The included example is a clinic receptionist that answers questions and books appointments.
+Speak to it in your browser, in English or Hinglish. It listens, knows when you have finished, looks things up with tools, and answers in a natural voice, and you can interrupt it mid-sentence. The included example is a clinic receptionist that answers questions and books appointments.
 
 [![CI](https://github.com/Rohit-554/voice-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Rohit-554/voice-agent/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
@@ -23,6 +23,7 @@ Speak to it in your browser. It listens, knows when you have finished, looks thi
 - [Quick start](#quick-start)
 - [How it works](#how-it-works)
 - [Configuration](#configuration)
+- [Hindi and Hinglish](#hindi-and-hinglish)
 - [Free-tier limits and automatic backup](#free-tier-limits-and-automatic-backup)
 - [GPU acceleration](#gpu-acceleration-optional-nvidia)
 - [Performance](#performance)
@@ -48,6 +49,7 @@ Developed and measured on a Ryzen 5 4600H laptop with 32 GB RAM and a GTX 1650. 
 
 ## Features
 
+- **English or Hinglish.** One setting switches speech recognition, the LLM's replies, spoken times and the voice to Hindi and Hinglish.
 - **Natural turn-taking.** Silero VAD plus the smart-turn model decide when you have actually finished speaking, so pauses mid-sentence do not trigger a reply. You can talk over the agent to interrupt it.
 - **Tool use.** The LLM checks real availability and makes real bookings through plain Python functions backed by SQLite. Double bookings, past times and incomplete phone numbers are rejected.
 - **Two LLM providers with automatic failover.** If the active provider hits a rate limit or goes down mid-call, the other one answers the same turn, typically within a second.
@@ -138,16 +140,37 @@ All settings live in `.env`. See [`.env.example`](.env.example) for the full lis
 | `GROQ_API_KEY` | required | Speech-to-text, and the Groq LLM |
 | `LLM_PROVIDER` | `groq` | Main LLM: `groq` or `gemini`. The other becomes the backup when its key is set |
 | `GOOGLE_API_KEY` | | Gemini key. Required for `LLM_PROVIDER=gemini`; otherwise enables Gemini as the backup |
+| `AGENT_LANGUAGE` | `en` | `en` for English, `hi` for Hindi and Hinglish; see [Hindi and Hinglish](#hindi-and-hinglish) |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Override the Gemini model |
 | `GROQ_LLM_MODEL`, `GROQ_STT_MODEL` | Pipecat defaults | Override Groq model names |
 | `GROQ_REASONING_EFFORT` | `low` | `low`, `medium`, `high`, or `off` for models without reasoning |
-| `KOKORO_VOICE` | `af_heart` | Any [Kokoro voice](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) |
+| `KOKORO_VOICE` | `af_heart`, or `hf_alpha` for Hindi | Any [Kokoro voice](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) |
 | `KOKORO_SPEED` | `1.0` | 0.5 to 2.0 |
 | `KOKORO_DEVICE` | `auto` | `auto`, `cpu` or `cuda`; see [GPU acceleration](#gpu-acceleration-optional-nvidia) |
 | `CLINIC_NAME` | `Sunrise Clinic` | Used in the example prompt |
 | `DATA_DIR` | `.` | Where `appointments.db` and `transcripts/` are written |
 
 **Which LLM should be primary?** Gemini 3.5 Flash Lite followed the booking flow without a mistake in testing and is the recommended choice (`LLM_PROVIDER=gemini`). Groq's GPT-OSS 120B is about half a second faster per reply but sometimes writes past its own question; the stop-at-first-question guard covers this, so it is a reasonable choice when speed matters most.
+
+## Hindi and Hinglish
+
+Set `AGENT_LANGUAGE=hi` and the agent talks the way a receptionist in North India would: Hindi sentences with everyday English words such as appointment, doctor and slot.
+
+```text
+Caller:  आप कौन से treatments offer करते हो?
+Agent:   हम जनरल चेक-अप, बुखार और सर्दी, डायबिटीज और ब्लड प्रेशर फ़ॉलो-अप, वैक्सीनेशन और हेल्थ सर्टिफ़िकेट की सुविधा देते हैं।
+Caller:  मुझे कल का appointment चाहिए।
+Agent:   कल सुबह नौ बजे, सुबह साढ़े नौ बजे और सुबह साढ़े दस बजे के स्लॉट खाली हैं। आपको कौन सा समय ठीक रहेगा?
+```
+
+What changes with `hi`:
+
+- **Listening:** Whisper transcribes in Hindi with a Hinglish prompt, so English words keep their English spelling for the LLM.
+- **Replies:** the LLM writes Hinglish in Devanagari, English words included (अपॉइंटमेंट), because Kokoro's Hindi voice only pronounces Devanagari reliably. Words that slip into another script, such as Cyrillic, are dropped before speech.
+- **Times:** the booking tool returns them in spoken Hindi, with the right words for half hours: सुबह साढ़े दस बजे, दोपहर डेढ़ बजे, दोपहर ढाई बजे.
+- **Voice:** Kokoro's Hindi voice `hf_alpha` (also `hf_beta`, `hm_omega`, `hm_psi`).
+
+Gemini handled Hinglish well in testing (30 of 30 test replies correct); Groq's GPT-OSS sometimes mixed in Latin script and misread times, so use `LLM_PROVIDER=gemini` for Hindi.
 
 ## Free-tier limits and automatic backup
 
@@ -213,7 +236,7 @@ CI runs the same checks on every push. See [CONTRIBUTING.md](CONTRIBUTING.md) fo
 
 ## Roadmap
 
-- Hindi and other Indian languages via Sarvam
+- More Indian languages, such as Tamil, Telugu and Bengali, via Sarvam
 - Phone calls through Twilio, Exotel or SIP
 - A fully local mode for machines with a larger GPU
 - An evaluation script that replays recorded conversations against the prompt

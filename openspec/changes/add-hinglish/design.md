@@ -24,6 +24,10 @@ Whisper with language `hi` and a short Hinglish prompt returns mixed script, for
 
 **Sentence splitting.** Pipecat's sentence splitter already ends sentences at "।", so Hindi replies still stream sentence by sentence to the voice.
 
+**English words stay pronounceable.** When text for the Hindi voice contains a Latin word, espeak switches to English pronunciation and marks the switch with "(en)" and "(hi)" in the phonemes, which Kokoro then spoke aloud. The marks are stripped from Kokoro's phonemiser output, so a stray English word is spoken in English instead of as noise. Words in other scripts are dropped before speech: Gemini wrote "consultation" in Cyrillic in 2 of 4 early fee answers, which the prompt now rules out (0 of 30 after).
+
+**Gemini for Hindi.** The prompt eval passed 30/30 on `gemini-3.5-flash-lite` and 17/20 on Groq `gpt-oss-120b`, which left English words in Latin script and misread a slot time.
+
 ## Risks / Trade-offs
 
 - Kokoro's Hindi voices are less natural than its English ones.
